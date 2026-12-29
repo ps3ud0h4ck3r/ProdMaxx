@@ -21,6 +21,7 @@ def walkFiles = tasks.register('walkFiles', Sync) {
     from('../../app') { include 'walk.js', 'walk.css', 'style.css', 'leaflet.js', 'leaflet.css', 'fonts/*.woff2', 'fonts/LICENSES.txt' }
     into layout.buildDirectory.dir('walk')
 }
-android.sourceSets.main.assets.srcDir walkFiles
+android.sourceSets.main.assets.srcDir layout.buildDirectory.dir('walk')
+tasks.named('preBuild') { dependsOn walkFiles }
 
 dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }
