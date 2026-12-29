@@ -11,6 +11,14 @@ A personal planner that runs on your own Cloudflare account, at `prodmaxx.supera
 
 One password opens the planner. It is the Worker secret `PASSWORD`, at least 12 characters, and it is never in this repository. Without it the planner stays locked. A device stays signed in until it goes unused for a year. Changing the password signs every device out.
 
+## Talking to it
+
+The Talk button records speech, `app/ear.js` and `app/talk.js` send it to the Worker in pieces, and `src/talk.js` has two Cloudflare models turn it into words and then into changes: Whisper large v3 turbo and Gemma 4 26B. They run on Workers AI in the same account, through the `AI` binding, so there is no key to set. Nothing said is stored or logged.
+
+The free plan allows 10,000 neurons a day, and a minute of talking uses roughly 90. Past that, talking stops until 00:00 UTC and nothing is charged. On the Workers Paid plan, extra use costs $0.011 per 1,000 neurons.
+
+Cloudflare retires models from time to time. If talking stops working, check the two names at the top of `src/talk.js` against the Workers AI catalog.
+
 ## First setup
 
 1. The D1 database `prodmaxx` exists, has the layout from `migrations/`, and its id is in `wrangler.jsonc`.
@@ -22,7 +30,7 @@ A new file in `migrations/` has to be applied before the code that needs it goes
 
 ## Working on it
 
-`npm install`, put `PASSWORD=some-long-password` in a file named `.dev.vars`, then `npm run dev` for a local copy with its own database, and `npm test` for the tests.
+`npm install`, put `PASSWORD=some-long-password` in a file named `.dev.vars`, then `npm run dev` for a local copy with its own database, and `npm test` for the tests. Talking in the local copy uses the real models, so it needs `npx wrangler login` first. The tests use a stand-in.
 
 ## Android app
 

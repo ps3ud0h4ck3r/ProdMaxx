@@ -1,6 +1,7 @@
 import { endCookie, matches, ready, signedIn, startCookie } from './auth.js';
 import { files, login } from './files.js';
 import { list, save } from './items.js';
+import { TalkError, hear, understand } from './talk.js';
 
 const SAFE = {
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -29,7 +30,7 @@ export default {
         const keep = url.searchParams.has('v') || path.startsWith('/fonts/');
         return reply(method === 'HEAD' ? null : file.body, 200, { 'content-type': file.type, 'cache-control': keep ? 'public, max-age=31536000, immutable' : 'no-cache' });
       }
-      if (!['/', '/login', '/logout', '/api/items'].includes(path)) return reply('Not found', 404, { 'content-type': 'text/plain' });
+      if (!['/', '/login', '/logout', '/api/items', '/api/hear', '/api/understand'].includes(path)) return reply('Not found', 404, { 'content-type': 'text/plain' });
       if (!ready(env)) return path === '/' ? page(env, 503, 'This planner is locked until it has a password. In Cloudflare, add a secret named PASSWORD with at least 12 characters to this Worker.', false) : json({ error: 'locked' }, 503);
       if (method === 'POST' && request.headers.get('origin') !== url.origin) return json({ error: 'invalid' }, 400);
 
@@ -45,6 +46,7 @@ export default {
 
       const known = await signedIn(request, env);
       if (path === '/api/items') return known ? await items(request, env, url) : json({ error: 'signin' }, 401);
+      if (path.startsWith('/api/')) return known ? await talk(request, env, path) : json({ error: 'signin' }, 401);
       if (method !== 'GET') return reply('Method not allowed', 405, { allow: 'GET' });
       // Opening the planner renews the sign-in, so only a device left unused for a year is asked again.
       return known ? reply(file.body, 200, { 'content-type': file.type, 'set-cookie': await startCookie(env) }) : page(env, 401);
@@ -54,6 +56,21 @@ export default {
     }
   },
 };
+
+async function talk(request, env, path) {
+  if (request.method !== 'POST') return json({ error: 'method' }, 405);
+  if (request.headers.get('content-type') !== 'application/json') return json({ error: 'invalid' }, 400);
+  const text = await request.text();
+  if (text.length > 1.5e6) return json({ error: 'too_big' }, 413);
+  let body; try { body = JSON.parse(text); } catch {}
+  if (!body || typeof body !== 'object') return json({ error: 'invalid' }, 400);
+  try {
+    return json(path === '/api/hear' ? { text: await hear(env, body) } : { actions: await understand(env, body) });
+  } catch (e) {
+    if (e instanceof TalkError) return json({ error: e.code }, e.status);
+    throw e;
+  }
+}
 
 async function items(request, env, url) {
   if (request.method === 'GET') {

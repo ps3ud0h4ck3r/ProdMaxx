@@ -245,7 +245,7 @@ function viewSetup() {
   ${card('list', 'Calendar categories', '', `<div class="fields">${CATS.map(c => `<label class="f"><span class="row mute"><i class="dot" style="--c:${c[2]}"></i>${c[1]}</span><input id="s-cat-${c[0]}" maxlength="24" data-cat="${c[0]}" value="${esc(cat(c[0]).name)}"></label>`).join('')}</div>`)}
   ${card('calendar', 'Bring in your calendar', '', `<p>Export a calendar file (.ics) from Google, Apple or Outlook and choose it here. Choosing a newer export later updates the same events.</p><label class="f">Calendar file<input id="ics" type="file" accept=".ics,text/calendar"></label><p class="mute">This copies events in. It does not stay linked to the other calendar.</p>`)}
   ${card('cycle', 'Cycle tracking', cyc.on ? 'on' : 'off', `<p>Shows your phase on Today and on the calendar. It stays in this browser only, so it does not sync or go into backups.</p><div class="row wrap"><button class="btn ${cyc.on ? '' : 'go'}" ${A('ctoggle')}>${cyc.on ? 'Turn off' : 'Turn on'}</button>${cyc.on && cyc.starts.length ? `<button class="btn" ${A('cclear')}>Erase its history</button>` : ''}</div>${cyc.on ? `<div class="fields"><label class="f">Usual cycle, days<input id="s-clen" type="number" min="20" max="45" data-y="len" value="${cyc.len}"></label><label class="f">Usual period, days<input id="s-cday" type="number" min="1" max="10" data-y="days" value="${cyc.days}"></label></div>` : ''}`)}
-  ${card('notes', 'Your data', '', `<p>Everything is saved to your own database and shows up wherever you sign in to this planner.</p><div class="row wrap"><button class="btn" ${A('backup')}>Download a backup</button><button class="btn" ${A('signout')}>Sign out</button></div><label class="f">Restore from a backup file<input id="restore" type="file" accept=".json,application/json"></label>`)}</div>`;
+  ${card('notes', 'Your data', '', `<p>Everything is saved to your own database and shows up wherever you sign in to this planner.</p><p class="mute">When you use Talk, what you say and a short list of what is in your planner go to Cloudflare’s AI in your own account. Cloudflare does not keep them or train on them.</p><div class="row wrap"><button class="btn" ${A('backup')}>Download a backup</button><button class="btn" ${A('signout')}>Sign out</button></div><label class="f">Restore from a backup file<input id="restore" type="file" accept=".json,application/json"></label>`)}</div>`;
 }
 
 /* ---------- drawing: update the page in place so typing and motion survive ---------- */
@@ -377,6 +377,7 @@ const editNode = e => { commitNode(); ui.edit = e; paint(); const i = $('#node-i
 const removeNode = n => { const id = ui.map, m = Store.get(id).n, gone = {}, cut = q => { gone[q] = null; Object.keys(m).forEach(c => m[c]?.p === q && cut(c)); }; cut(n); act('Branch removed', () => Store.patch(id, { n: gone })); };
 const DO = {
   looks() { ui.looks = !ui.looks; },
+  talk() { talk.open(); },
   quick() { const k = viewed(), v = ui.view === 'calendar'; form('What’s next?', `<div class="add"><input id="f-q" name="q" autocomplete="off" maxlength="200" required placeholder="Lunch with Sam 1pm" aria-label="What to add"></div><p class="hint" id="qhint">With a time it goes on your calendar. Without one it goes on your list.</p>`, f => { const q = f.get('q'), p = parse(q, k, today()); if (p.s != null || p.rep) addEvent(p); else if (v && p.dated) addEvent(p); else { FORMS.list(q); toast('On your list'); } }); },
   steps() { const k = viewed(); form('Steps', F('n', 'How many', day(k).steps || '', 'number', 'min="0" max="200000" inputmode="numeric" required'), f => D(k, { steps: Math.max(0, Math.round(+f.get('n')) || 0) })); },
   stepadd(x) { const k = viewed(); D(k, { steps: Math.max(0, (day(k).steps || 0) + +x) }); },
@@ -533,7 +534,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Store
 setInterval(draw, 30000);
 
 Store.events({ change: draw, fail: c => toast(c === 'too_big' ? 'That is too long to save. Make it shorter and try again.' : c === 'retrying' ? 'Still trying to save. Your changes are kept on this device.' : 'That change could not be saved.') });
-$('#palette').innerHTML = ic('palette'); $('#fab').innerHTML = ic('plus');
+$('#palette').innerHTML = ic('palette'); $('#fab').innerHTML = ic('plus'); $('#talkfab').innerHTML = ic('mic') + '<span>Talk</span>';
+const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep });
 if (mic) {
   mic.onFinal = text => { const i = document.getElementById(listening); if (!i) return; i.value = (i.value ? i.value.trimEnd() + ' ' : '') + text.trim(); i.dispatchEvent(new Event('input', { bubbles: true })); };
   mic.onStop = () => { listening = null; draw(); };
