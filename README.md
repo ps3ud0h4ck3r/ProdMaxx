@@ -1,0 +1,24 @@
+# ProdMaxx
+
+A personal planner that runs on your own Cloudflare account, at `prodmaxx.superakash.workers.dev`.
+
+- `app/` is what runs in the browser. `store.js` saves and syncs, `sw.js` makes it open offline.
+- `src/` is the Worker. It serves the app and the `/api/items` address that reads and writes the D1 database.
+- `migrations/` is the database layout.
+
+## Sign-in
+
+One password opens the planner. It is the Worker secret `PASSWORD`, at least 12 characters, and it is never in this repository. Without it the planner stays locked. A device stays signed in until it goes unused for a year. Changing the password signs every device out.
+
+## First setup
+
+1. The D1 database `prodmaxx` exists, has the layout from `migrations/`, and its id is in `wrangler.jsonc`.
+2. In Cloudflare, open the `prodmaxx` Worker, Settings, Variables and Secrets. Add `PASSWORD` with the type Secret. A plain text variable would be removed by the next publish.
+3. In Settings, Builds, this repository is connected with `main` as the production branch. Every change to `main` goes live by itself.
+4. In the old planner, download a backup in Setup. Restore it in Setup here.
+
+A new file in `migrations/` has to be applied before the code that needs it goes live: `npx wrangler d1 migrations apply DB --remote`.
+
+## Working on it
+
+`npm install`, put `PASSWORD=some-long-password` in a file named `.dev.vars`, then `npm run dev` for a local copy with its own database, and `npm test` for the tests.

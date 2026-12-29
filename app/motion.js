@@ -1,0 +1,86 @@
+// Motion: everything here is decoration. It does nothing when the device asks for reduced motion.
+const FX = (() => {
+  const on = () => !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const SPRING = 'cubic-bezier(.22,1.35,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
+  const seen = new WeakMap();
+  const vis = r => r.width && r.bottom > 0 && r.top < innerHeight;
+  return {
+    // Cards slide up out of a blur, one after another.
+    enter(root) {
+      if (!on()) return;
+      let i = 0;
+      root.querySelectorAll('.card,.calbar,.head,.month,.grid').forEach(el => {
+        if (!vis(el.getBoundingClientRect())) return;
+        el.animate([{ opacity: 0, transform: 'translateY(34px) scale(.97)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 560, delay: 45 * i++, easing: OUT, fill: 'backwards' });
+      });
+    },
+    // Rows and nodes unfold from above.
+    unfold(list, step = 60) {
+      if (on()) [...list].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(-26px) scale(.9)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 480, delay: step * i, easing: SPRING, fill: 'backwards' }));
+    },
+    pop(el, big = 1.18) { if (el && on()) el.animate([{ transform: 'scale(.7)' }, { transform: `scale(${big})`, offset: .55 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); },
+    // A ring of light leaves the button that was tapped.
+    burst(el) {
+      if (!el || !on()) return;
+      const r = el.getBoundingClientRect(), s = document.createElement('i'); s.className = 'fx-ring';
+      Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); document.body.append(s);
+      s.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 }], { duration: 520, easing: OUT }).onfinish = () => s.remove();
+    },
+    // What was typed lifts off the box, flies to its place, then every repeat lights up in turn.
+    fly(from, targets, label, color, heads = []) {
+      const t = targets.filter(e => e.getBoundingClientRect().width);
+      if (!t.length || !on()) return;
+      const a = from, b = t[0].getBoundingClientRect(), g = document.createElement('div');
+      const T = 640;
+      if (a && b.bottom > 0 && b.top < innerHeight) {
+        g.className = 'fx-ghost'; g.textContent = label; g.style.setProperty('--c', color); document.body.append(g);
+        const at = (r, o) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: Math.max(26, Math.min(r.height, 60)) + 'px', opacity: 1, ...o });
+        g.animate([at(a), at(a, { offset: .14 }), at(b, { offset: .94 }), at(b, { opacity: 0 })], { duration: T, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).onfinish = () => g.remove();
+      }
+      t.forEach((el, i) => {
+        const d = T * .86 + i * 85;
+        el.style.setProperty('--c', color);
+        el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: d, easing: SPRING, fill: 'backwards' });
+        el.animate([{ boxShadow: `0 0 0 0 ${color}` }, { boxShadow: `0 0 0 3px ${color},0 0 26px 4px ${color}`, offset: .2 }, { boxShadow: `0 0 0 0 transparent` }], { duration: 1300, delay: d });
+        heads[i]?.animate([{ backgroundColor: 'transparent' }, { backgroundColor: `color-mix(in srgb,${color} 45%,transparent)`, offset: .2 }, { backgroundColor: 'transparent' }], { duration: 1300, delay: d });
+      });
+    },
+    drop(svg, fill) {
+      if (!svg || !on()) return;
+      const d = svg.querySelector('.drop'), w = svg.querySelector('.sway');
+      d?.animate([{ opacity: 0, transform: 'translateY(-30px) scale(.6)' }, { opacity: 1, transform: 'translateY(-14px) scale(1)', offset: .25 }, { opacity: 1, transform: `translateY(${fill}px) scale(1,1.25)`, offset: .9 }, { opacity: 0, transform: `translateY(${fill}px) scale(1.8,.3)` }], { duration: 420, easing: 'ease-in' });
+      w?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-26px)' }, { transform: 'translateX(20px)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(0)' }], { duration: 1500, delay: 260, easing: 'ease-in-out' });
+    },
+    // Numbers roll to their new value.
+    count(root) {
+      root.querySelectorAll('[data-n]').forEach(el => {
+        const to = +el.dataset.n, was = seen.get(el); seen.set(el, to);
+        const from = was ?? 0;
+        if (from === to || !on() || isNaN(to)) return;
+        const t0 = performance.now(), D = was == null ? 700 : 380, txt = el.textContent;
+        const step = t => {
+          if (seen.get(el) !== to || !el.isConnected) return;
+          const p = Math.min(1, (t - t0) / D), v = from + (to - from) * (1 - (1 - p) ** 3);
+          el.textContent = p < 1 ? Math.round(v).toLocaleString() : txt;
+          if (p < 1) requestAnimationFrame(step);
+        };
+        step(t0);
+      });
+    },
+    // The new colors open as a circle from where the finger was.
+    reveal(x, y, change) {
+      if (!document.startViewTransition || !on()) return change();
+      const v = document.startViewTransition(change);
+      v.ready.then(() => {
+        const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 620, easing: 'cubic-bezier(.5,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+      }).catch(() => {});
+    },
+    // A map idea grows into the page it opens, and shrinks back.
+    zoom(el, from) {
+      if (!el || !from || !on()) return;
+      const b = el.getBoundingClientRect(), s = from.width / b.width;
+      el.animate([{ transform: `translate(${from.left + from.width / 2 - b.left - b.width / 2}px,${from.top + from.height / 2 - b.top - b.height / 2}px) scale(${s})`, filter: 'blur(5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 520, easing: OUT });
+    },
+  };
+})();

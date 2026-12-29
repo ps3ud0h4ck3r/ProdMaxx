@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prodmaxx",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "version_metadata": { "binding": "VERSION" },
+  "d1_databases": [{ "binding": "DB", "database_name": "prodmaxx", "database_id": "c9285d87-6f28-41d1-9462-8b43fab7e34a" }],
+  // Builds of other branches check that the code uploads. They get no database, so they never touch real data.
+  "previews": { "version_metadata": { "binding": "VERSION" } },
+  // Slows down password guessing: 10 tries a minute from one address.
+  "ratelimits": [{ "name": "LOGIN", "namespace_id": "8801", "simple": { "limit": 10, "period": 60 } }],
+  "rules": [
+    { "type": "Text", "globs": ["app/*.js", "app/*.css", "app/*.html", "app/fonts/*.txt", "**/app/*.js", "**/app/*.css", "**/app/*.html", "**/app/fonts/*.txt"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/app/*.png", "**/app/fonts/*.woff2"], "fallthrough": false }
+  ]
+}
