@@ -140,7 +140,13 @@ const Book = app => {
     n.addEventListener('input', () => { total.value = Math.max(0, all - was + (Math.round(+n.value) || 0)); });
     total.select();
   }
+  // For the Daily 4 and the day score: written and asked for on a day. The words of all days are gathered once per redraw.
+  let seen = null;
+  const words = b => { if (seen?.id !== b.id) { seen = { id: b.id, w: wroteIn(b) }; queueMicrotask(() => { seen = null; }); } return seen.w; };
+  function part(k) { const b = active(); if (!b || k < b.from || k > bookDraftBy(b)) return null; const w = words(b), s = bookStand(b, w, k, today()); return s.target ? [s.done, s.target] : null; }
+
   return {
+    part, active, wrote: k => { const b = active(); return b ? words(b)[k] || 0 : 0; },
     onToday, onYear, add,
     unit: () => unit(active() || {}, 2),
     DO: {

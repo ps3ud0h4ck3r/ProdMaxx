@@ -10,10 +10,11 @@
 // An action is a button on the notification, two at most: { title, ops, say }. ops are the changes /api/items takes, and
 //   the text '$now' in them becomes the minute it was tapped. say is shown once it is saved. It works without opening the app.
 import { push } from '../push.js';
+import { four } from './four.js';
 import { reel } from './reel.js';
 import { water } from './water.js';
 
-export const TOPICS = [water, reel];
+export const TOPICS = [water, reel, four];
 
 export function local(ms, tz) {
   const f = zone => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(ms).map(p => [p.type, p.value]));

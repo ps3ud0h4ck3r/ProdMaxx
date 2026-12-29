@@ -25,6 +25,17 @@ Cloudflare retires models from time to time. If talking stops working, check the
 
 Each drink is one entry in its day, `drinks: { id: { ml, at } }`, so two devices can add drinks at the same moment. `shared/pace.js` spreads the daily goal from waking up until an hour and a half before bed, adds water for walking past 5 km and for workouts, and never asks for more than half a litre at once. Days from before that hold a count of glasses in `water`, which still counts.
 
+## The Daily 4
+
+`app/four.js` puts writing, walking, water and the reel in one card on Today, decides the one next thing on the day card, closes the day, and draws the week at `#week`. `shared/four.js` holds the rules, and `app/four-rules.js` is a link to it.
+
+- Each thing is open, small or done. The small version (100 words, 1 km, 1 litre, one step on any reel) is for hard days and can be changed on the card.
+- A day counts when everything asked for that day reached at least its small version. Light days neither add nor break.
+- One missed day in any seven is forgiven. Two in a row start the count over.
+- Times, cues and small versions are in `settings.four`. A closed day has `shut` and `win`. A week's review is an item of kind `review`.
+
+On a phone, a row opens its own card and the other trackers wait behind one button. That is only CSS, at the end of `app/four.css`.
+
 ## Motion
 
 `app/motion.js` holds what happens once, such as a card arriving. The loops that never stop are under "Live" in `app/style.css`. Keep those to `transform` and `opacity`, so a phone's graphics chip can run them without the page doing any work, and add `var(--go,running)` so they rest off the screen and behind dialogs. Setup, Colors has the switch, kept per device. Scroll motion is under "Scrolling" in the same file and follows the scroll position. Large gradients fade in eased steps and carry a faint grain, so screens don't show stripes.

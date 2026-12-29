@@ -53,7 +53,7 @@ function progress(k) {
   const pl = plansOn(k), tp = topOn(k), hb = habitsOn(k);
   const plans = [pl.filter(e => d.ev?.[e.id]).length + tp.filter(t => t.done).length, pl.length + tp.length];
   const habits = [hb.filter(h => d.hab?.[h.id]).length, hb.length], water = [drunk(d, s), goalOf(watered(k), s)], reel = reels.part(k);
-  const parts = [plans, water, habits, reel].filter(p => p?.[1]).map(p => Math.min(1, p[0] / p[1]));
+  const parts = [plans, water, habits, reel, book.part(k)].filter(p => p?.[1]).map(p => Math.min(1, p[0] / p[1]));
   return { plans, water, habits, reel, score: Math.round(parts.reduce((a, b) => a + b, 0) / (parts.length || 1) * 100) };
 }
 function streak(h) {
@@ -89,12 +89,12 @@ const hours = v => `${Math.floor(v)}h${v % 1 ? pad(Math.round(v % 1 * 60)) : ''}
 function viewToday() {
   const k = viewed(), t = today(), d = day(k), s = setup(), p = progress(k), dt = toDate(k), isT = k === t;
   const y = k.slice(0, 4), n = dayOfYear(k), L = yearLen(+y), h = new Date().getHours(), wk = last7(k);
-  const next = isT && plansOn(k).find(e => e.s + e.m > nowMin() && !d.ev?.[e.id]);
+  const lighter = `<button class="btn" ${A('light')}>${d.light ? 'Back to a full day' : 'Make it lighter'}</button>`, now = four.hero(k, lighter);
   const hello = `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${s.name ? ', ' + esc(s.name) : ''}.`;
   const hero = `<section class="card hero o1"><div class="beam" aria-hidden="true"><i></i></div><div class="embers" aria-hidden="true">${FX.embers(5 + Math.round(p.score / 14))}</div><div class="row" style="align-items:flex-start"><div class="grow" style="display:grid;gap:8px"><span class="mono">${DAYS[dt.getDay()]}</span><h1>${MONTHS[dt.getMonth()].slice(0, 3)} <span>${dt.getDate()}</span></h1><div class="row" style="gap:0;margin:6px 0 0 -13px"><button class="ib" aria-label="Previous day" ${A('day', -1)}>${ic('left')}</button><button class="ib" aria-label="Next day" ${A('day', 1)}>${ic('right')}</button>${isT ? '' : `<button class="btn" ${A('goto', '')}>Today</button>`}</div></div>
     <div class="ringbox"><svg viewBox="0 0 120 120" role="img" aria-label="Day score ${p.score} percent">${arc(50, 11, p.score / 100, 'var(--acc)')}<text x="58" y="68" style="font:800 40px var(--h)" data-n="${p.score}">${p.score}</text><text x="${p.score > 99 ? 90 : 84}" y="60" style="font:500 11px var(--m);fill:var(--mute)">%</text><text x="60" y="84" style="font:500 11px var(--m);fill:var(--mute)">${isT ? 'today' : 'done'}</text></svg><i class="spark"></i></div></div>
-    <div class="end"><p class="hi">${isT ? hello : k < t ? 'Looking back.' : 'Planning ahead.'}</p><p class="mute">${isT ? (next ? `Next up: ${esc(next.t)} at ${time(next.s)}.` : 'Nothing else timed today.') : k < t ? 'You can still log this day.' : 'Add what you already know.'}</p></div>
-    <div class="row wrap"><button class="btn go" ${A('quick')}>${ic('plus')}Add to ${isT ? 'today' : fmtDay(k, t)}</button><button class="btn" ${A('light')}>${d.light ? 'Back to a full day' : 'Make it lighter'}</button></div>
+    <div class="end" style="display:grid;gap:6px"><p class="${now ? 'mute' : 'hi'}">${isT ? hello : k < t ? 'Looking back.' : 'Planning ahead.'}</p>${now ? `<p class="now-do">${esc(now.head)}</p>` : ''}<p class="mute">${now ? esc(now.why || '') : k < t ? 'You can still log this day.' : 'Add what you already know.'}</p></div>
+    <div class="row wrap">${now ? now.btns : `<button class="btn go" ${A('quick')}>${ic('plus')}Add to ${fmtDay(k, t)}</button>` + lighter}</div>
     <div><div class="row mono" style="margin-bottom:9px"><span class="grow">Day ${n} of ${L}</span><span>${y === '2026' ? `2027 in ${daysBetween(k, '2027-01-01')} days` : `${Math.floor(n / L * 100)}% of ${y}`}</span></div><div class="bar"><i style="width:${n / L * 100}%"></i></div></div></section>`;
 
   const evs = eventsOn(k), parts = [['All day', e => e.s == null], ['Morning', e => e.s != null && e.s < 720], ['Afternoon', e => e.s >= 720 && e.s < 1020], ['Evening', e => e.s >= 1020]];
@@ -139,7 +139,8 @@ function viewToday() {
 
   const sc = wk.map(x => progress(x).score);
   const week = card('pulse', 'Last 7 days', `avg ${Math.round(sc.reduce((a, b) => a + b, 0) / 7)}%`, `<div class="week" style="flex:1;min-height:120px">${wk.map((x, i) => `<button class="${x === k ? 'now' : ''}" aria-label="${fmtDay(x)}, ${sc[i]} percent" ${A('goto', x)}><span style="height:${Math.max(5, sc[i])}%"></span>${DAYS[dow(x)][0]}</button>`).join('')}</div>`, 'c-week o11');
-  return `<div class="bento">${hero}${list}${top}${book.onToday(k)}${plan}${water}${sleep}${move}${habits}${sofar}${read}${reels.todayCard(k)}${week}${cycleCard(k)}</div>`;
+  const fold = `<button class="btn f4-fold" aria-expanded="${four.more}" ${A('fourmore')}><span>${four.more ? 'Fewer trackers' : 'Sleep, workouts, reading and more'}</span>${ic('right')}</button>`;
+  return `<div class="bento" data-four="${four.open || ''}" ${four.more ? 'data-more' : ''}>${hero}${list}${top}${four.onToday(k)}${fold}${book.onToday(k)}${plan}${water}${sleep}${move}${habits}${sofar}${read}${reels.todayCard(k)}${week}${cycleCard(k)}</div>`;
 }
 
 /* ---------- Cycle: off until turned on, and kept only in this browser ---------- */
@@ -275,8 +276,8 @@ function kids(a, b) {
   }
   while (x) { const z = x.nextSibling; x.remove(); x = z; }
 }
-const VIEWS = { today: viewToday, calendar: viewCalendar, year: viewYear, maps: viewMaps, notes: viewNotes, setup: viewSetup, reels: () => reels.view() };
-const UNDER = { reels: 'today' }; // pages without a tab of their own, and the tab they belong to
+const VIEWS = { today: viewToday, calendar: viewCalendar, year: viewYear, maps: viewMaps, notes: viewNotes, setup: viewSetup, reels: () => reels.view(), week: () => four.view() };
+const UNDER = { reels: 'today', week: 'today' }; // pages without a tab of their own, and the tab they belong to
 let queued = false, drawn = null, fx = [];
 const after = fn => { fx.push(fn); draw(); }; // runs once the page shows the change
 function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
@@ -288,7 +289,7 @@ function paint() {
   const st = Store.status, d = new Date();
   $('#status').textContent = st === 'device' ? 'This device' : st === 'opening' ? '' : st === 'late' ? 'Offline' : st === 'signin' ? 'Signed out' : Store.saving ? 'Saving' : 'Saved';
   $('#clock').textContent = time(nowMin()); $('#date').textContent = `${DAYS[d.getDay()].slice(0, 3)} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
-  put($('#links'), NAV.map(([v, n]) => `<a href="#${v}" ${v === (UNDER[ui.view] || ui.view) ? 'aria-current="page"' : ''} aria-label="${n}">${ic(v)}<span>${v === 'year' ? planYear() : n}</span></a>`).join(''));
+  put($('#links'), NAV.map(([v, n]) => `<a href="#${v}" ${v === (UNDER[ui.view] || ui.view) ? 'aria-current="page"' : ''} aria-label="${n}">${ic(v)}<span>${v === 'year' ? planYear() : n}</span></a>`).join('') + `<button class="addtab" aria-label="Add something" ${A('quick')}>${ic('plus')}</button><button class="addtab say" aria-label="Talk to plan" ${A('talk')}>${ic('mic')}</button>`);
   const a = $('#links [aria-current]'), pill = $('#pill'); pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft + 5}px)`;
   $('#looks').hidden = !ui.looks; if (ui.looks) put($('#looks'), swatches());
   if (!Store.shown) return;
@@ -527,7 +528,7 @@ document.addEventListener('change', async e => {
   }
   else if (i.id === 'restore' && i.files[0]) {
     const f = i.files[0]; i.value = ''; let o; try { o = JSON.parse(await f.text()); } catch {}
-    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings', 'reel', 'book'].includes(v.k));
+    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings', 'reel', 'book', 'review'].includes(v.k));
     if (!l.length) return toast('That is not a planner backup.');
     act(`${l.length} items restored`, () => l.forEach(([id, v]) => Store.set(id, v)));
   }
@@ -535,6 +536,10 @@ document.addEventListener('change', async e => {
 document.addEventListener('keydown', e => {
   if (e.target.matches?.('.dial') && /^Arrow/.test(e.key)) { e.preventDefault(); DO.sleep(/Up|Right/.test(e.key) ? .5 : -.5); return draw(); }
   if (e.target.id === 'node-in' && e.key === 'Escape') { ui.edit = null; return draw(); }
+  // Single keys on a computer: N adds, T talks, 1 to 6 open the pages.
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.nodeName) && !document.querySelector('dialog[open]')) {
+    const v = NAV[e.key - 1]?.[0]; if (v) location.hash = v; else if (/^[nt]$/i.test(e.key)) { e.preventDefault(); DO[/n/i.test(e.key) ? 'quick' : 'talk'](); draw(); }
+  }
   if ((e.ctrlKey || e.metaKey) && e.key === 'z' && undo && !/INPUT|TEXTAREA/.test(document.activeElement.nodeName)) { e.preventDefault(); DO.undo(); } });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('cancel', () => { onSave = null; });
@@ -544,13 +549,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Store
 setInterval(draw, 30000);
 
 Store.events({ change: draw, fail: c => toast(c === 'too_big' ? 'That is too long to save. Make it shorter and try again.' : c === 'retrying' ? 'Still trying to save. Your changes are kept on this device.' : 'That change could not be saved.') });
-$('#palette').innerHTML = ic('palette'); $('#fab').innerHTML = ic('plus'); $('#talkfab').innerHTML = ic('mic') + '<span>Talk</span>';
+$('#palette').innerHTML = ic('palette'); $('#gear').innerHTML = ic('setup'); $('#fab').innerHTML = ic('plus'); $('#talkfab').innerHTML = ic('mic') + '<span>Talk</span>';
 const book = Book({ Store, esc, ic, A, card, F, Sel, form, act, uid, today, D, viewed, dowPick, dlg, draw, toast });
 Object.assign(DO, book.DO);
 const drinks = Water({ Store, ic, A, card, setup, day: watered, D, act, form, F, FX, after, time, today, nowMin, viewed, uid, nudge });
 Object.assign(DO, drinks.actions);
-const reels = Reels({ Store, ICON, FX, esc, ic, uid, today, nowMin, viewed, setup, day, A, tick, card, adder, form, F, Sel, act, toast, flyTo, after, editEvent });
+const reels = Reels({ D, Store, ICON, FX, esc, ic, uid, today, nowMin, viewed, setup, day, A, tick, card, adder, form, F, Sel, act, toast, flyTo, after, editEvent });
 Object.assign(DO, reels.DO); Object.assign(FORMS, reels.FORMS);
+// Until the walk screen is there, a walk is added by hand.
+DO.walkadd ??= () => { const k = viewed(); form('Add a walk', F('km', 'Kilometres', '', 'number', 'min="0.1" max="100" step="0.01" inputmode="decimal" required'), f => { const m = Math.round(+f.get('km') * 1000), a = Date.now(); if (m > 0) act(`${+(m / 1000).toFixed(2)} km added`, () => Store.set('walk-' + a.toString(36), { k: 'walk', d: k, a, z: a, m, p: '', hand: true })); }); };
+const four = Four({ Store, ICON, FX, esc, ic, uid, A, card, form, F, act, today, nowMin, viewed, setup, day, D, S, time, watered, plansOn, topOn, metres, book, reels, DO, draw, after });
+Object.assign(DO, four.DO);
 const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep, setup, nowMin, reels, book });
 if (mic) {
   mic.onFinal = text => { const i = document.getElementById(listening); if (!i) return; i.value = (i.value ? i.value.trimEnd() + ' ' : '') + text.trim(); i.dispatchEvent(new Event('input', { bubbles: true })); };
