@@ -159,6 +159,16 @@ test('one ramble can hold many changes, and only sound ones get through', async 
   assert.equal(actions[9].start, 1080);
 });
 
+test('a reel idea and a posted reel come through talking', async () => {
+  const { actions } = await sort(JSON.stringify({ actions: [
+    { do: 'reel', title: 'Morning walk', text: 'Start at the gate' }, { do: 'reel', text: 'no title' },
+    { do: 'log', what: 'reel' }, { do: 'log', what: 'reel', title: 'Old one', date: '2099-01-01' },
+  ] }));
+  assert.equal(actions.length, 2);
+  assert.deepEqual(actions[0], { do: 'reel', title: 'Morning walk', text: 'Start at the gate' });
+  assert.deepEqual([actions[1].what, actions[1].title], ['reel', '']);
+});
+
 test('talking still works without the strict answer format, and failures say why', async () => {
   assert.equal((await sort('plain Sure! ```json\n{"actions":[{"do":"task","title":"Milk"}]}\n```')).actions[0].title, 'Milk');
   for (const [text, status, error] of [['quota', 429, 'quota'], ['busy', 503, 'busy'], ['no json here', 502, 'model']]) assert.deepEqual(await sort(text), { status, error });

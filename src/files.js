@@ -10,6 +10,7 @@ import motion from '../app/motion.js';
 import store from '../app/store.js';
 import ear from '../app/ear.js';
 import talk from '../app/talk.js';
+import reels from '../app/reels.js';
 import sw from '../app/sw.js';
 import licenses from '../app/fonts/LICENSES.txt';
 import icon from '../app/icon.png';
@@ -31,7 +32,7 @@ export function files(version) {
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
   fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
-  const scripts = { app, book, device, ear, logic, motion, store, talk };
+  const scripts = { app, book, device, ear, logic, motion, reels, store, talk };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {
     id: '/', name: 'ProdMaxx', short_name: 'ProdMaxx', start_url: '/', scope: '/', display: 'standalone', background_color: '#060403', theme_color: '#060403',
