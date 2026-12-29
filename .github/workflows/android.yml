@@ -2,7 +2,8 @@
 name: Android app
 on:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    # The files from app/ are the ones packed into the app for its walk screen.
+    paths: ['android/**', '.github/workflows/android.yml', 'app/walk.*', 'app/leaflet.*', 'app/style.css', 'app/fonts/**']
 permissions:
   contents: write # to keep the build in a draft release, which only the owner can see
 jobs:
