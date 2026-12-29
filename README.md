@@ -4,6 +4,7 @@ A personal planner that runs on your own Cloudflare account, at `prodmaxx.supera
 
 - `app/` is what runs in the browser. `store.js` saves and syncs, `sw.js` makes it open offline.
 - `src/` is the Worker. It serves the app and the `/api/items` address that reads and writes the D1 database.
+- `shared/` is used by both. `app/pace.js` is a link to `shared/pace.js`.
 - `migrations/` is the database layout.
 - `android/` is the Android app. It opens the site full screen in the phone's Chrome.
 
@@ -18,6 +19,16 @@ The Talk button records speech, `app/ear.js` and `app/talk.js` send it to the Wo
 The free plan allows 10,000 neurons a day, and a minute of talking uses roughly 90. Past that, talking stops until 00:00 UTC and nothing is charged. On the Workers Paid plan, extra use costs $0.011 per 1,000 neurons.
 
 Cloudflare retires models from time to time. If talking stops working, check the two names at the top of `src/talk.js` against the Workers AI catalog.
+
+## Water
+
+Each drink is one entry in its day, `drinks: { id: { ml, at } }`, so two devices can add drinks at the same moment. `shared/pace.js` spreads the daily goal from waking up until an hour and a half before bed, adds water for walking past 5 km and for workouts, and never asks for more than half a litre at once. Days from before that hold a count of glasses in `water`, which still counts.
+
+## Nudges
+
+Notifications that go out only when something is still left to do. The Worker checks every five minutes (`triggers` in `wrangler.jsonc`), and the ones it sends work in the browser, the installed app and the Android app. There is nothing to set up: the Worker makes its own key pair on first use and keeps it in the database.
+
+To add a topic, write `src/nudges/<topic>.js` and add it to `TOPICS` in `src/nudges/index.js`. The top of that file says what a topic holds. Setup shows a switch for each one by itself. A nudge can carry two buttons that save something without opening the planner.
 
 ## First setup
 

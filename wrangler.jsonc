@@ -8,6 +8,8 @@
   "observability": { "enabled": true },
   "version_metadata": { "binding": "VERSION" },
   "d1_databases": [{ "binding": "DB", "database_name": "prodmaxx", "database_id": "c9285d87-6f28-41d1-9462-8b43fab7e34a" }],
+  // Checks every five minutes whether a nudge is due.
+  "triggers": { "crons": ["*/5 * * * *"] },
   // Turns speech into words and words into changes. Runs in this Cloudflare account, no key needed.
   "ai": { "binding": "AI" },
   // Builds of other branches check that the code uploads. They get no database, so they never touch real data.

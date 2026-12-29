@@ -190,7 +190,7 @@ const Talk = app => {
       else if (a.do === 'map') { Store.set(uid('map'), { k: 'map', t: a.title, at, n: Object.fromEntries(a.items.map((t, i) => [uid('n'), { t, p: 'root', o: at + i }])) }); r('maps', 'Mind map', a.title, a.items.join(', ')); }
       else if (a.do === 'log') {
         const d = day(a.date), n = a.amount, w = a.date === T ? '' : when(a.date);
-        if (a.what === 'water') { D(a.date, { water: (d.water || 0) + n }); r('drop', 'Water', `${n} glass${n === 1 ? '' : 'es'}`, w); }
+        if (a.what === 'water') { const s = app.setup(), ml = Math.min(6000, Math.round(n * { ml: 1, litres: 1000, bottles: s.bottle }[a.unit] || n * s.ml)); D(a.date, { drinks: { [uid('w')]: { ml, at: a.date === T ? app.nowMin() : null } } }); r('drop', 'Water', `${ml} ml`, w); }
         else if (a.what === 'sleep') { D(a.date, { sleep: n }); r('moon', 'Sleep', `${n} hours`, w); }
         else if (a.what === 'steps') { D(a.date, { steps: n }); r('pulse', 'Steps', n.toLocaleString(), w); }
         else if (a.what === 'pages') { D(a.date, { read: (d.read || 0) + n }); r('book', 'Reading', `${n} page${n === 1 ? '' : 's'}`, w); }

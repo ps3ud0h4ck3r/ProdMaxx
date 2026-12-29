@@ -1,6 +1,8 @@
 import { endCookie, matches, ready, signedIn, startCookie } from './auth.js';
 import { files, login } from './files.js';
 import { list, save } from './items.js';
+import { TOPICS, nudge } from './nudges/index.js';
+import { keys, push, sound } from './push.js';
 import { TalkError, hear, understand } from './talk.js';
 
 const SAFE = {
@@ -30,7 +32,7 @@ export default {
         const keep = url.searchParams.has('v') || path.startsWith('/fonts/');
         return reply(method === 'HEAD' ? null : file.body, 200, { 'content-type': file.type, 'cache-control': keep ? 'public, max-age=31536000, immutable' : 'no-cache' });
       }
-      if (!['/', '/login', '/logout', '/api/items', '/api/hear', '/api/understand'].includes(path)) return reply('Not found', 404, { 'content-type': 'text/plain' });
+      if (!['/', '/login', '/logout', '/api/items', '/api/nudges', '/api/hear', '/api/understand'].includes(path)) return reply('Not found', 404, { 'content-type': 'text/plain' });
       if (!ready(env)) return path === '/' ? page(env, 503, 'This planner is locked until it has a password. In Cloudflare, add a secret named PASSWORD with at least 12 characters to this Worker.', false) : json({ error: 'locked' }, 503);
       if (method === 'POST' && request.headers.get('origin') !== url.origin) return json({ error: 'invalid' }, 400);
 
@@ -46,6 +48,7 @@ export default {
 
       const known = await signedIn(request, env);
       if (path === '/api/items') return known ? await items(request, env, url) : json({ error: 'signin' }, 401);
+      if (path === '/api/nudges') return known ? await nudges(request, env) : json({ error: 'signin' }, 401);
       if (path.startsWith('/api/')) return known ? await talk(request, env, path) : json({ error: 'signin' }, 401);
       if (method !== 'GET') return reply('Method not allowed', 405, { allow: 'GET' });
       // Opening the planner renews the sign-in, so only a device left unused for a year is asked again.
@@ -55,7 +58,27 @@ export default {
       return json({ error: 'server' }, 500);
     }
   },
+  async scheduled(event, env) { await nudge(env, OWNER, event.scheduledTime); },
 };
+
+// Turning notifications on and off for one device. A test goes only to the device that asked.
+async function nudges(request, env) {
+  if (request.method === 'GET') return json({ key: (await keys(env.DB)).public, topics: TOPICS.map(({ id, name, about }) => ({ id, name, about })) });
+  if (request.method !== 'POST') return json({ error: 'method' }, 405);
+  if (request.headers.get('content-type') !== 'application/json') return json({ error: 'invalid' }, 400);
+  const text = await request.text(); let b; try { b = text.length < 4000 && JSON.parse(text); } catch {}
+  if (b?.do === 'on') {
+    if (!sound(env, b.sub)) return json({ error: 'invalid' }, 400);
+    const { endpoint, keys: { p256dh, auth } } = b.sub;
+    await env.DB.prepare('INSERT INTO push_devices (owner, endpoint, p256dh, auth) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (owner, endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth').bind(OWNER, endpoint, p256dh, auth).run();
+    return json({ on: true });
+  }
+  if (typeof b?.endpoint !== 'string') return json({ error: 'invalid' }, 400);
+  if (b.do === 'off') { await env.DB.prepare('DELETE FROM push_devices WHERE owner = ?1 AND endpoint = ?2').bind(OWNER, b.endpoint).run(); return json({ on: false }); }
+  if (b.do !== 'test') return json({ error: 'invalid' }, 400);
+  const d = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM push_devices WHERE owner = ?1 AND endpoint = ?2').bind(OWNER, b.endpoint).first();
+  return json({ sent: d ? await push(env, OWNER, [d], { topic: 'test', title: 'Nudges work', body: 'You’ll hear from ProdMaxx only when something is still left to do.' }, 300) : 0 });
+}
 
 async function talk(request, env, path) {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);

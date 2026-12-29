@@ -153,7 +153,7 @@ const Store = (() => {
   }
 
   return {
-    open,
+    open, read,
     get: id => cur.get(id),
     all: kind => [...cur].filter(([, v]) => v.k === kind).map(([id, v]) => ({ ...v, id })),
     everything: () => Object.fromEntries(cur),

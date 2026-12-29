@@ -1,8 +1,10 @@
 // Runs the real Worker with a real local database, once with a password set and once without.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -26,13 +28,17 @@ async function serve(name, port, vars) {
 }
 const PASSWORD = 'correct horse battery';
 let me, locked, cookie;
+// Stands in for Google's push service.
+const TEST_PUSH = 'http://127.0.0.1:8809', got = []; let answer = 201;
+const phone = createServer((req, res) => { const l = []; req.on('data', c => l.push(c)); req.on('end', () => { got.push({ url: req.url, headers: req.headers, body: Buffer.concat(l) }); res.writeHead(answer).end(); }); }).listen(8809, '127.0.0.1');
 const signIn = (password, headers = {}) => fetch(me + '/login', { method: 'POST', redirect: 'manual', headers: { origin: me, ...headers }, body: new URLSearchParams({ password }) });
 before(async () => {
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '-c', config('db'), '--persist-to', state], { env, stdio: 'ignore' });
-  [me, locked] = await Promise.all([serve('me', 8801, { PASSWORD }), serve('locked', 8802, { PASSWORD: 'short' })]);
+  [me, locked] = await Promise.all([serve('me', 8801, { PASSWORD, TEST_PUSH }), serve('locked', 8802, { PASSWORD: 'short' })]);
   cookie = (await signIn(PASSWORD)).headers.get('set-cookie').split(';')[0];
 });
 after(() => {
+  phone.close();
   for (const p of running) try { process.kill(-p.pid); } catch {}
   made.forEach(f => rmSync(f, { force: true })); rmSync(state, { recursive: true, force: true });
 });
@@ -162,6 +168,50 @@ test('one ramble can hold many changes, and only sound ones get through', async 
 test('talking still works without the strict answer format, and failures say why', async () => {
   assert.equal((await sort('plain Sure! ```json\n{"actions":[{"do":"task","title":"Milk"}]}\n```')).actions[0].title, 'Milk');
   for (const [text, status, error] of [['quota', 429, 'quota'], ['busy', 503, 'busy'], ['no json here', 502, 'model']]) assert.deepEqual(await sort(text), { status, error });
+});
+
+const b64 = b => Buffer.from(b).toString('base64url');
+const nudges = (body, headers = {}) => fetch(me + '/api/nudges', body && { method: 'POST', headers: { 'content-type': 'application/json', origin: me, cookie, ...headers }, body: JSON.stringify(body) } || { headers: { cookie, ...headers } });
+const clock = iso => fetch(`${me}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*&time=${Date.parse(iso)}`);
+// Reads a push message the way a browser does, with Node's own crypto.
+function unseal({ body }, ecdh, auth) {
+  const salt = body.subarray(0, 16), theirs = body.subarray(21, 86), h = (key, salt, info, n) => Buffer.from(hkdfSync('sha256', key, salt, info, n));
+  const secret = h(ecdh.computeSecret(theirs), auth, Buffer.concat([Buffer.from('WebPush: info\0'), ecdh.getPublicKey(), theirs]), 32);
+  const d = createDecipheriv('aes-128-gcm', h(secret, salt, 'Content-Encoding: aes128gcm\0', 16), h(secret, salt, 'Content-Encoding: nonce\0', 12));
+  d.setAuthTag(body.subarray(-16));
+  const out = Buffer.concat([d.update(body.subarray(86, -16)), d.final()]);
+  assert.equal(out.at(-1), 2); return JSON.parse(out.subarray(0, -1));
+}
+test('a phone that asks for nudges gets one when water falls behind, once, and can answer it', async () => {
+  const ecdh = createECDH('prime256v1'), auth = randomBytes(16), endpoint = TEST_PUSH + '/phone';
+  const sub = { endpoint, keys: { p256dh: b64(ecdh.generateKeys()), auth: b64(auth) } };
+  assert.equal((await nudges(null, { cookie: '' })).status, 401);
+  assert.equal((await nudges({ do: 'on', sub }, { cookie: '' })).status, 401);
+  for (const bad of ['https://evil.example/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.example/x', 'https://fcm.googleapis.com:8080/x', 'nonsense']) assert.equal((await nudges({ do: 'on', sub: { ...sub, endpoint: bad } })).status, 400, bad);
+  assert.equal((await nudges({ do: 'on', sub: { endpoint, keys: { p256dh: 'AAAA', auth: 'AAAA' } } })).status, 400);
+  const { key, topics } = await (await nudges()).json();
+  assert.equal((await (await nudges()).json()).key, key); assert.ok(topics.some(t => t.id === 'water'));
+  assert.equal((await nudges({ do: 'on', sub })).status, 200);
+  assert.deepEqual(await (await nudges({ do: 'test', endpoint })).json(), { sent: 1 });
+  const first = got.pop(); assert.equal(unseal(first, ecdh, auth).title, 'Nudges work');
+  const [, jwt] = first.headers.authorization.match(/^vapid t=([^,]+), k=(.+)$/), raw = Buffer.from(key, 'base64url'), [h, p, sig] = jwt.split('.');
+  const pub = createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: b64(raw.subarray(1, 33)), y: b64(raw.subarray(33)) } });
+  assert.ok(verify('sha256', Buffer.from(h + '.' + p), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));
+  assert.equal(JSON.parse(Buffer.from(p, 'base64url')).aud, TEST_PUSH);
+
+  // 14:00 in Kolkata is 08:30 in London.
+  await save(me, { id: 'settings', op: 'patch', p: { k: 'settings', tz: 'Asia/Kolkata' } });
+  await clock('2027-02-02T08:30:00Z'); await clock('2027-02-02T08:30:00Z'); await clock('2027-02-02T08:35:00Z');
+  assert.equal(got.length, 1);
+  const n = unseal(got.pop(), ecdh, auth); assert.equal(n.topic, 'water'); assert.match(n.body, /^0 of 3 L so far, 1450 ml behind/);
+  const [r] = await save(me, ...n.actions[1].ops); assert.equal(r.v.drinks['w-2027-02-02-840'].ml, 500);
+  const [again] = await save(me, ...n.actions[1].ops); assert.equal(Object.keys(again.v.drinks).length, 1);
+  await clock('2027-02-02T20:00:00Z'); assert.equal(got.length, 0, 'quiet at night');
+  await save(me, { id: 'settings', op: 'patch', p: { nudges: { water: false } } });
+  await clock('2027-02-03T08:30:00Z'); assert.equal(got.length, 0, 'switched off');
+  await save(me, { id: 'settings', op: 'patch', p: { nudges: { water: true } } });
+  answer = 410; await clock('2027-02-03T09:30:00Z'); assert.equal(got.length, 1);
+  await clock('2027-02-03T12:30:00Z'); assert.equal(got.length, 1, 'a phone that is gone is forgotten');
 });
 
 test('every file the page and the offline app ask for exists', async () => {
