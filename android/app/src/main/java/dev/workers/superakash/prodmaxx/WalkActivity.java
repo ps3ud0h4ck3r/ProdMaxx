@@ -112,12 +112,14 @@ public final class WalkActivity extends Activity implements LocationListener {
 
     private void look() {
         LocationManager m = getSystemService(LocationManager.class);
-        for (String p : new String[] {LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}) {
-            if (!m.getAllProviders().contains(p)) continue;
-            Location l = m.getLastKnownLocation(p);
-            if (l != null && System.currentTimeMillis() - l.getTime() < 120_000) onLocationChanged(l);
-            m.requestLocationUpdates(p, 1000, 0, this);
-        }
+        try {
+            for (String p : new String[] {LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}) {
+                if (!m.getAllProviders().contains(p)) continue;
+                Location l = m.getLastKnownLocation(p);
+                if (l != null && System.currentTimeMillis() - l.getTime() < 120_000) onLocationChanged(l);
+                m.requestLocationUpdates(p, 1000, 0, this);
+            }
+        } catch (SecurityException e) { Log.w("ProdMaxx", "Location was switched off for the app just now", e); return; }
         if (WalkService.walk != null && !WalkService.running) WalkService.follow(this); // Android had closed the app mid-walk
     }
 

@@ -88,7 +88,7 @@ public final class WalkService extends Service implements LocationListener {
                 awake.acquire(12 * 3600_000L);
                 running = true;
             }
-        } catch (RuntimeException e) { // location was switched off for the app, or the phone has no GPS
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) { // location was switched off for the app, or the phone has no GPS
             Log.e("ProdMaxx", "The walk cannot be followed", e);
             stopSelf();
         }
