@@ -1,10 +1,38 @@
 // Motion: everything here is decoration. It does nothing when the device asks for reduced motion.
+// The loops that never stop are in style.css under "Live".
 const FX = (() => {
   const on = () => !matchMedia('(prefers-reduced-motion:reduce)').matches;
   const SPRING = 'cubic-bezier(.22,1.35,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
   const seen = new WeakMap();
   const vis = r => r.width && r.bottom > 0 && r.top < innerHeight;
+  const still = () => { try { return !!localStorage.getItem('prodmaxx-still'); } catch { return false; } };
+  const root = document.documentElement; if (still()) root.dataset.still = '';
+  // Two slow lights behind everything.
+  const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); sky.innerHTML = '<i></i><i></i>'; document.body.prepend(sky);
+  // Loops rest while their card is off the screen.
+  const eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(e => e.target.toggleAttribute('data-away', !e.isIntersecting)), { rootMargin: '40px' }) : null;
+  const eyed = new WeakSet(); let last = null;
+  const sparks = (x, y, n, far) => {
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('i'), a = i / n * 2 * Math.PI + Math.random() * .6, r = far * (.55 + Math.random() * .45); s.className = 'fx-spark'; s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s);
+      s.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - far * .35}px) scale(.2)`, opacity: 0 }], { duration: 600 + Math.random() * 500, easing: OUT, fill: 'forwards' }).onfinish = () => s.remove();
+    }
+  };
   return {
+    // The switch in Setup. Kept on the device, because it is about this screen and its battery.
+    moving(v) {
+      if (v == null) return !still();
+      try { v ? localStorage.removeItem('prodmaxx-still') : localStorage.setItem('prodmaxx-still', '1'); } catch {}
+      root.toggleAttribute('data-still', !v);
+    },
+    // Embers for the day card. Always the same ones for the same count, so a redraw never restarts them.
+    embers: n => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 100}%;--s:${7 + i * 7 % 6}px;--t:${7 + i * 5 % 6}s;--d:-${i * 3.7 % 12}s;--x:${(i % 2 ? 1 : -1) * (10 + i * 11 % 26)}px"></i>`).join(''),
+    // After each redraw: watch new cards, and celebrate a day that just became full.
+    watch(el, score) {
+      if (eye) el.querySelectorAll('.card').forEach(c => { if (!eyed.has(c)) { eyed.add(c); eye.observe(c); } });
+      const r = score === 100 && last != null && last < 100 && el.querySelector('.ringbox')?.getBoundingClientRect(); last = score;
+      if (r && on() && vis(r)) sparks(r.left + r.width / 2, r.top + r.height / 2, 26, 190);
+    },
     // Cards slide up out of a blur, one after another.
     enter(root) {
       if (!on()) return;
@@ -25,6 +53,7 @@ const FX = (() => {
       const r = el.getBoundingClientRect(), s = document.createElement('i'); s.className = 'fx-ring';
       Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); document.body.append(s);
       s.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 }], { duration: 520, easing: OUT }).onfinish = () => s.remove();
+      sparks(r.left + r.width / 2, r.top + r.height / 2, 8, 46);
     },
     // What was typed lifts off the box, flies to its place, then every repeat lights up in turn.
     fly(from, targets, label, color, heads = []) {

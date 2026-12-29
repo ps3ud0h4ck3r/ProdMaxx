@@ -44,7 +44,7 @@ main{max-width:1400px;margin:auto;padding:4px clamp(14px,2vw,28px) 60px}
 
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;grid-auto-flow:dense}
 .hero{grid-column:span 5}.c-list,.c-light{grid-column:span 4}.c-top{grid-column:span 3}.c-plan,.c-water,.c-sleep,.c-move,.c-read{grid-column:span 3}.c-habits{grid-column:span 5}.c-sofar{grid-column:span 4}.c-week,.c-cycle{grid-column:1/-1}
-.card{position:relative;background:radial-gradient(130% 210px at 0 0,var(--warm),transparent 75%),var(--card);border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 color-mix(in srgb,var(--ink) 14%,transparent)}
+.card{position:relative;background:radial-gradient(130% 210px at 0 0,var(--warm),transparent 75%),color-mix(in srgb,var(--card) 80%,transparent);border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 color-mix(in srgb,var(--ink) 14%,transparent)}
 .top{display:flex;align-items:center;gap:12px}.top h2{flex:1;font:600 14px var(--m);letter-spacing:.14em;color:color-mix(in srgb,var(--ink) 85%,transparent)}
 .tile{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;flex:none;background:color-mix(in srgb,var(--acc) 26%,var(--card));color:var(--mid)}
 .end{margin-top:auto}
@@ -71,7 +71,7 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 2px var(--acc
 
 /* Hero */
 .hero{background:radial-gradient(120% 120% at 8% 0,color-mix(in srgb,var(--acc) 32%,var(--card)),var(--card) 75%)}
-.hero h1{font-size:clamp(66px,6.4vw,92px);line-height:.8;white-space:nowrap}.hero h1 span{color:var(--acc)}
+.hero>:not(.embers){position:relative}.ringbox{position:relative}.hero h1{font-size:clamp(66px,6.4vw,92px);line-height:.8;white-space:nowrap}.hero h1 span{color:var(--acc)}
 .ringbox{width:clamp(108px,30%,144px);flex:none}
 .hi{font-size:20px;font-weight:600}
 .ringbox text,.dial text,.wheel text{text-anchor:middle;fill:var(--ink)}
@@ -225,7 +225,7 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}dialog form{display:
 @media(max-width:1180px){nav a span{display:none}nav a{padding:0 15px}.c-water,.c-sleep,.c-move,.c-habits,.c-sofar,.c-read,.c-plan,.c-list,.c-light,.c-top,.hero,.c-week{grid-column:span 6}.c-week{grid-column:1/-1}.c-reel{grid-column:span 6}.reelcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
   header{padding-block:12px}.clock{display:none}
-  nav{position:fixed;z-index:10;left:50%;bottom:16px;translate:-50%;background:color-mix(in srgb,var(--lift) 92%,transparent);box-shadow:0 10px 34px #0009,inset 0 0 0 1px var(--line);backdrop-filter:blur(14px)}
+  nav{position:fixed;z-index:10;left:50%;bottom:16px;translate:-50%;background:var(--lift);box-shadow:0 10px 34px #0009,inset 0 0 0 1px var(--line)}
   nav a{width:clamp(46px,14.6vw,58px);justify-content:center;padding:0;min-height:48px;border-radius:24px}#pill{height:48px;border-radius:24px}
   main{padding-bottom:190px}#toast{bottom:88px}.fab{display:grid;bottom:166px;right:21px;width:50px;height:50px}.fab.talk{bottom:92px;right:16px;width:60px;height:60px;padding:0}.fab.talk span{display:none}
   .bento{gap:12px}.bento>*{grid-column:1/-1}.c-top,.c-read{grid-column:span 6}.c-top .t{font-size:15px}:is(.c-top,.c-read){padding:16px 14px}:is(.c-top,.c-read) .top{gap:8px}:is(.c-top,.c-read) .top h2{letter-spacing:.06em}:is(.c-top,.c-read) .tile{width:30px;height:30px;border-radius:9px}.lane .ev{font-size:13px;padding:4px;overflow-wrap:break-word}.stage{padding:16px 6px}.stage.tree{padding:16px}.orb:not(.sun) small span{display:none}.c-read .big{font-size:52px}.c-read .end{display:grid;grid-template-columns:44px 44px}
@@ -238,4 +238,50 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}dialog form{display:
   .agenda section{grid-template-columns:minmax(0,1fr);gap:8px}.heat{grid-template-columns:32px repeat(31,minmax(0,1fr));gap:1px}
   dialog{margin:auto auto 0;width:100%;max-width:none;border-radius:28px 28px 0 0}
 }
+/* Live: loops that never stop. They only move or fade whole layers, which the graphics chip does by itself.
+   They rest off the screen, behind a dialog, when switched off in Setup, and when the device asks for less motion. */
+#sky,.embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}#sky{position:fixed;z-index:-1}.embers{border-radius:inherit}
+.embers i{position:absolute;bottom:-8px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(closest-side,var(--mid) 45%,transparent);opacity:0}
+.spark,.bub{display:none}
+.fx-spark{position:fixed;z-index:30;width:7px;height:7px;border-radius:50%;pointer-events:none;background:var(--mid);box-shadow:0 0 10px var(--acc)}
+[data-away],body:has(dialog[open]){--go:paused}
+@media(prefers-reduced-motion:no-preference){html:not([data-still]){
+  #sky i{position:absolute;width:120vmax;height:120vmax;left:-45vmax;top:-60vmax;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 85%,transparent),transparent);animation:roam 26s ease-in-out infinite alternate var(--go,running)}
+  #sky i+i{left:auto;right:-60vmax;top:auto;bottom:-65vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 26%,transparent),transparent);animation:roam2 34s ease-in-out infinite alternate var(--go,running)}
+  .embers i{animation:rise var(--t) linear var(--d) infinite var(--go,running)}
+  .spark{display:block;position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 78%,#fff9 99%,transparent);-webkit-mask:radial-gradient(closest-side,transparent 74%,#000 76% 91%,transparent 93%);mask:radial-gradient(closest-side,transparent 74%,#000 76% 91%,transparent 93%);animation:turn 5s linear infinite var(--go,running)}
+  .bar i{position:relative;overflow:hidden}.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 25%,#fff9 50%,transparent 75%);animation:sheen 3.8s ease-in-out infinite var(--go,running)}
+  .hero .btn.go{position:relative;overflow:hidden}.hero .btn.go::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#fff5 50%,transparent 60%);animation:sheen 5.5s ease-in-out infinite var(--go,running)}
+  .week .now span{position:relative}.week .now span::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#fff8,transparent 70%);animation:glow 2.8s ease-in-out infinite var(--go,running)}
+  .dots i.now{animation:glow 2.4s ease-in-out infinite alternate-reverse var(--go,running)}
+  .live .pt,.nowline::before{will-change:transform}.live .pt{position:relative}
+  .live .pt::after,.nowline::after,.fab.talk::after,.heat i.tod::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c,var(--acc));animation:ping 2.2s var(--out) infinite var(--go,running)}
+  .nowline::after{inset:-4px auto auto -5px;width:10px;height:10px;border-radius:50%}
+  .fab.talk::after{z-index:-1;animation:ring 3.2s var(--out) infinite var(--go,running)}
+  .heat i.tod{position:relative}
+  .wave{animation:flow 4.2s linear infinite var(--go,running)}.wave.far{animation:flow 6.8s linear infinite reverse var(--go,running)}
+  .bub{display:inline;fill:#fff;opacity:0;animation:bubble 3.4s ease-in infinite var(--go,running)}.bub:nth-of-type(2){animation-duration:4.6s;animation-delay:-1.7s}.bub:nth-of-type(3){animation-duration:5.4s;animation-delay:-3s}
+  .orb:not(.sun){animation:float 6s ease-in-out infinite alternate var(--go,running)}.orb:nth-of-type(2n){animation-duration:7.5s;animation-delay:-3s}.orb:nth-of-type(3n){animation-duration:5.2s;animation-delay:-1.4s}
+  .tile svg{animation:bob 4.5s ease-in-out infinite var(--go,running)}
+  :is(.i-clock,.i-spiral,.i-wheel) svg{animation:turn 14s linear infinite var(--go,running)}
+  :is(.i-repeat,.i-cycle) svg{animation:flip 7s cubic-bezier(.6,0,.2,1) infinite var(--go,running)}
+  :is(.i-moon,.i-leaf,.i-edit,.i-book,.i-palette) svg{animation:rock 5s ease-in-out infinite var(--go,running)}
+  :is(.i-pulse,.i-year) svg{animation:beat 2.8s ease-in-out infinite var(--go,running)}
+}}
+@keyframes roam{to{transform:translate(38vmax,26vmax) scale(1.15)}}
+@keyframes roam2{to{transform:translate(-44vmax,-34vmax) scale(1.25)}}
+@keyframes rise{0%{transform:none;opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(var(--x),-330px) scale(.3);opacity:0}}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes sheen{0%,35%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@keyframes glow{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes ping{0%{transform:none;opacity:.7}70%,100%{transform:scale(2.8);opacity:0}}
+@keyframes ring{0%{transform:none;opacity:.5}70%,100%{transform:scale(1.35,1.5);opacity:0}}
+@keyframes flow{to{transform:translateX(-76px)}}
+@keyframes bubble{0%{transform:none;opacity:0}15%{opacity:.6}80%{opacity:.4}100%{transform:translateY(-84px);opacity:0}}
+@keyframes float{from{transform:translate(-3px,-5px)}to{transform:translate(3px,5px)}}
+@keyframes bob{0%,100%{transform:none}50%{transform:translateY(-2.5px)}}
+@keyframes flip{0%,55%{transform:none}100%{transform:rotate(1turn)}}
+@keyframes rock{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes beat{0%,60%,100%{transform:none}72%{transform:scale(1.18)}84%{transform:scale(.96)}}
+
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
