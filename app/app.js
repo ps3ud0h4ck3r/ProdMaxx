@@ -23,7 +23,7 @@ const AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth
 const LIGHT = ['Drink a glass of water', 'Step outside for five minutes', 'Tidy one small thing'];
 const IDEAS = ['Move for 30 minutes', 'Read 10 pages', 'No phone in bed', 'Plan tomorrow'];
 const MOVES = ['Walk', 'Run', 'Gym', 'Yoga', 'Cycle', 'Sport'];
-const DEF = { name: '', look: 'ember', ...POUR, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3 };
+const DEF = { name: '', look: 'ember', ...POUR, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3, reelBy: '19:00' };
 
 const today = () => key(new Date());
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
