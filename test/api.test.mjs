@@ -145,18 +145,18 @@ test('one ramble can hold many changes, and only sound ones get through', async 
     { do: 'plan', title: 'Someday' },
     { do: 'task', title: 'Report', date: '2026-02-31', deadline: '2027-01-02', important: true },
     { do: 'goal', title: 'Run 10k', area: 'nonsense', items: ['Buy shoes', '', 7] },
-    { do: 'log', what: 'water', amount: '2' }, { do: 'log', what: 'sleep', amount: 90 },
+    { do: 'log', what: 'water', amount: '2' }, { do: 'log', what: 'writing', amount: 450 }, { do: 'log', what: 'sleep', amount: 90 },
     { do: 'done', ref: 't1' }, { do: 'done', ref: 't9' }, { do: 'change', ref: 't1', time: '10:00' }, { do: 'change', ref: 'p1', time: '18:00' },
     { do: 'remove', ref: 'p1' }, { do: 'task' }, { do: 'constructor', title: 'x' }, null, 'x',
   ] }));
-  assert.deepEqual(actions.map(a => a.do), ['plan', 'plan', 'plan', 'task', 'task', 'goal', 'log', 'done', 'change', 'remove']);
+  assert.deepEqual(actions.map(a => a.do), ['plan', 'plan', 'plan', 'task', 'task', 'goal', 'log', 'log', 'done', 'change', 'remove']);
   assert.deepEqual(actions[0], { do: 'plan', title: 'Dentist', date: '2026-12-31', start: 990, minutes: 60, end: null, category: 'health', repeat: null });
   assert.deepEqual(actions[1].repeat, { f: 'week', n: 1, days: [1, 4], until: null });
   assert.equal(actions[1].date, '2026-12-30');
   assert.equal(actions[2].end, '2027-01-14');
   assert.deepEqual([actions[4].date, actions[4].deadline], [null, '2027-01-02']);
   assert.deepEqual([actions[5].area, actions[5].items], ['Growth', ['Buy shoes']]);
-  assert.equal(actions[8].start, 1080);
+  assert.equal(actions[9].start, 1080);
 });
 
 test('talking still works without the strict answer format, and failures say why', async () => {

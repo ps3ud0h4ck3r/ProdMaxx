@@ -136,7 +136,7 @@ function viewToday() {
 
   const sc = wk.map(x => progress(x).score);
   const week = card('pulse', 'Last 7 days', `avg ${Math.round(sc.reduce((a, b) => a + b, 0) / 7)}%`, `<div class="week" style="flex:1;min-height:120px">${wk.map((x, i) => `<button class="${x === k ? 'now' : ''}" aria-label="${fmtDay(x)}, ${sc[i]} percent" ${A('goto', x)}><span style="height:${Math.max(5, sc[i])}%"></span>${DAYS[dow(x)][0]}</button>`).join('')}</div>`, 'c-week o11');
-  return `<div class="bento">${hero}${list}${top}${plan}${water}${sleep}${move}${habits}${sofar}${read}${week}${cycleCard(k)}</div>`;
+  return `<div class="bento">${hero}${list}${top}${book.onToday(k)}${plan}${water}${sleep}${move}${habits}${sofar}${read}${week}${cycleCard(k)}</div>`;
 }
 
 /* ---------- Cycle: off until turned on, and kept only in this browser ---------- */
@@ -200,7 +200,7 @@ function viewYear() {
   const gl = goals.map(g => { const n = g.steps.filter(x => x.done).length, pc = g.steps.length ? Math.round(n / g.steps.length * 100) : 0; return `<section class="card goal" id="g-${esc(g.id)}" data-id="${esc(g.id)}"><div class="row"><span class="tag">${esc(g.area)}</span><span class="grow"></span><span class="mono"><span data-n="${pc}">${pc}</span>%</span><button class="ib sm" aria-label="Edit goal" ${A('goaledit', g.id)}>${ic('edit')}</button><button class="ib sm" aria-label="Delete goal" ${A('goaldel', g.id)}>${ic('bin')}</button></div><h3>${esc(g.t)}</h3><div class="bar"><i style="width:${pc}%"></i></div><ul class="items">${g.steps.map(x => `<li class="${x.done ? 'done' : ''}" data-id="${esc(x.id)}">${tick(x.done, x.t, 'step', g.id + '|' + x.id)}<button class="t" ${A('stepedit', g.id + '|' + x.id)}><span>${esc(x.t)}</span></button>${x.done ? '' : Store.all('td').some(q => q.step === g.id + '|' + x.id && !q.done) ? '<span class="mono">on your list</span>' : `<button class="ib sm" aria-label="Put this step on my list" title="Put on my list" ${A('steplist', g.id + '|' + x.id)}>${ic('send')}</button>`}<button class="ib sm" aria-label="Remove step" ${A('stepdel', g.id + '|' + x.id)}>${ic('x')}</button></li>`).join('')}</ul>${adder('q-step-' + g.id, 'Add the next step', 'step')}</section>`; }).join('') || `<section class="card"><p class="empty">Name one thing you want by December, then split it into steps small enough for a day.</p></section>`;
   const cells = MONTHS.map((M, m) => `<span>${M.slice(0, 3)}</span>` + Array.from({ length: 31 }, (_, i) => { if (i >= monthLen(y, m)) return '<i class="x"></i>'; const k = `${y}-${pad(m + 1)}-${pad(i + 1)}`, v = Store.get('day-' + k) ? progress(k).score : 0; return `<i class="${k === t ? 'tod' : ''}" title="${fmtDay(k)}${v ? `, ${v}%` : ''}" ${v ? `style="background:color-mix(in srgb,var(--acc) ${15 + v * .85}%,var(--lift))"` : ''} ${A('goday', k)}></i>`; }).join('')).join('');
   const heat = card('calendar', `${y} in days`, '', `<div class="heat">${cells}</div><p class="mute">Each square is a day. The fuller the day, the brighter it glows.</p>`);
-  return `<div class="head"><h1>Your ${y}</h1>${+t.slice(0, 4) >= 2027 ? `<div class="row"><button class="ib fill" aria-label="Earlier year" ${A('yr', -1)}>${ic('left')}</button><button class="ib fill" aria-label="Later year" ${A('yr', 1)}>${ic('right')}</button></div>` : `<p class="mono">starts in ${daysBetween(t, '2027-01-01')} days</p>`}</div><div class="pair"><div class="col">${wheel}${rate}</div><div class="col"><div class="row"><h2 class="disp grow" style="font-size:38px">Goals for ${y}</h2><button class="btn go" ${A('newgoal')}>${ic('plus')}New goal</button></div>${gl}${heat}</div></div>`;
+  return `<div class="head"><h1>Your ${y}</h1>${+t.slice(0, 4) >= 2027 ? `<div class="row"><button class="ib fill" aria-label="Earlier year" ${A('yr', -1)}>${ic('left')}</button><button class="ib fill" aria-label="Later year" ${A('yr', 1)}>${ic('right')}</button></div>` : `<p class="mono">starts in ${daysBetween(t, '2027-01-01')} days</p>`}</div><div class="pair"><div class="col">${wheel}${rate}</div><div class="col"><div class="row"><h2 class="disp grow" style="font-size:38px">Goals for ${y}</h2><button class="btn go" ${A('newgoal')}>${ic('plus')}New goal</button></div>${book.onYear(y)}${gl}${heat}</div></div>`;
 }
 
 /* ---------- Notes ---------- */
@@ -517,7 +517,7 @@ document.addEventListener('change', async e => {
   }
   else if (i.id === 'restore' && i.files[0]) {
     const f = i.files[0]; i.value = ''; let o; try { o = JSON.parse(await f.text()); } catch {}
-    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings'].includes(v.k));
+    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'book', 'settings'].includes(v.k));
     if (!l.length) return toast('That is not a planner backup.');
     act(`${l.length} items restored`, () => l.forEach(([id, v]) => Store.set(id, v)));
   }
@@ -535,7 +535,9 @@ setInterval(draw, 30000);
 
 Store.events({ change: draw, fail: c => toast(c === 'too_big' ? 'That is too long to save. Make it shorter and try again.' : c === 'retrying' ? 'Still trying to save. Your changes are kept on this device.' : 'That change could not be saved.') });
 $('#palette').innerHTML = ic('palette'); $('#fab').innerHTML = ic('plus'); $('#talkfab').innerHTML = ic('mic') + '<span>Talk</span>';
-const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep });
+const book = Book({ Store, esc, ic, A, card, F, Sel, form, act, uid, today, D, viewed, dowPick, dlg, draw, toast });
+Object.assign(DO, book.DO);
+const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep, book });
 if (mic) {
   mic.onFinal = text => { const i = document.getElementById(listening); if (!i) return; i.value = (i.value ? i.value.trimEnd() + ' ' : '') + text.trim(); i.dispatchEvent(new Event('input', { bubbles: true })); };
   mic.onStop = () => { listening = null; draw(); };

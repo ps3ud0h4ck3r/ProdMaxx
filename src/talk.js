@@ -33,7 +33,7 @@ export async function hear(env, { audio, before, lang }) {
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const CATS = ['work', 'health', 'family', 'friends', 'personal'];
 const AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth'];
-const LOGS = ['water', 'sleep', 'steps', 'pages', 'workout'];
+const LOGS = ['water', 'sleep', 'steps', 'pages', 'workout', 'writing'];
 const KINDS = { t: 'task', p: 'plan', h: 'habit', g: 'goal', s: 'goal step' };
 
 const isDate = v => typeof v === 'string' && /^20\d\d-\d\d-\d\d$/.test(v) && new Date(v + 'T00:00Z').toJSON()?.slice(0, 10) === v;
@@ -50,7 +50,7 @@ Every action has "do" and only the fields that matter for it:
 - "steps": more steps for a goal that is already in the planner. ref, items.
 - "note": a thought or some information to keep. title, text.
 - "map": a mind map, only if they ask for one. title, items (its ideas).
-- "log": something they already did. what (${LOGS.join(', ')}), amount (glasses, hours, steps, pages or minutes), title (kind of workout), date.
+- "log": something they already did. what (${LOGS.join(', ')}), amount (glasses, hours, steps, pages or minutes; for "writing", the words they wrote today for their own book, while "pages" is pages read), title (kind of workout), date.
 - "done": they finished something in the planner. ref, date.
 - "change": move or rename something in the planner. ref, and the new title, date, time, minutes or days. For a repeating plan: on (the date of the one they mean), all (true if they mean every one).
 - "remove": take something out of the planner. ref. For a repeating plan: on, all.
@@ -143,7 +143,7 @@ export function tidy(list, today, refs) {
       note() { const text = typeof a.text === 'string' ? a.text.trim().slice(0, 20000) : ''; return (title || text) && { title: title || words(text, 60), text }; },
       map: () => title && { title: title.slice(0, 60), items: items.map(x => x.slice(0, 60)) },
       log() {
-        const what = one(a.what, LOGS), amount = Number(a.amount), top = { water: 30, sleep: 16, steps: 200000, pages: 2000, workout: 1000 }[what], d = date(a.date) || today;
+        const what = one(a.what, LOGS), amount = Number(a.amount), top = { water: 30, sleep: 16, steps: 200000, pages: 2000, workout: 1000, writing: 100000 }[what], d = date(a.date) || today;
         if (!what || d > today) return null;
         if (what === 'workout') return { what, amount: whole(amount, 1, top) || 30, title: title.slice(0, 60) || 'Workout', date: d };
         return amount > 0 && amount <= top && { what, amount: what === 'sleep' ? Math.round(amount * 4) / 4 : Math.round(amount) || 1, date: d };
