@@ -13,6 +13,7 @@ const ICON = {
   star: '<path d="m12 4 2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>', flag: '<path d="M6 21V4h11l-2.5 4L17 12H6"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3"/>', repeat: '<path d="M5 10a7.5 7.5 0 0 1 13-2.500L20 10M20 5v5h-5M19 14a7.5 7.5 0 0 1-13 2.500L4 14M4 19v-5h5"/>',
   pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>', bin: '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/>', edit: '<path d="m5 19 1-4L16 5l3 3L9 18z"/>', x: '<path d="m7 7 10 10M17 7 7 17"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', drop: '<path d="M12 3.500q6 7 6 11a6 6 0 0 1-12 0q0-4 6-11z"/>', moon: '<path d="M19 14.500A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.500z"/>', pulse: '<path d="m4 16 4-5 4 3 6-8M14.5 6H18v3.5"/>', book: '<path d="M12 7q-3-2.5-8-2v13q5-.5 8 2 3-2.5 8-2V5q-5-.5-8 2zM12 7v13"/>', spiral: '<path d="M12 12a1.5 1.5 0 0 1 1.5 1.500M12 8.500a5 5 0 1 0 5 5M12 4.500a9 9 0 1 0 8.5 6"/>', leaf: '<path d="M5 19Q4 6 19 5q1 14-10 13M5 19l7-7"/>', wheel: '<path d="m12 3.5 7.5 5.5-3 9h-9l-3-9z"/><circle cx="12" cy="12" r="1.5"/>', cycle: '<circle cx="12" cy="13" r="7"/><path d="m10 3 2.5 3L10 9"/>', palette: '<path d="M12 3.500a8.5 8.5 0 1 0 0 17c2 0 2-1.5 1.5-2.5-.6-1.3.3-2.5 1.8-2.500H18a2.5 2.5 0 0 0 2.5-2.500c0-5-3.8-9.5-8.5-9.500z"/><circle cx="8" cy="11" r=".8"/><circle cx="12" cy="7.5" r=".8"/><circle cx="16" cy="10" r=".8"/>', loop: '<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
+  route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.500 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.500"/>',
   send: '<path d="M4 12h15M13 6l6 6-6 6"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -23,7 +24,7 @@ const AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth
 const LIGHT = ['Drink a glass of water', 'Step outside for five minutes', 'Tidy one small thing'];
 const IDEAS = ['Move for 30 minutes', 'Read 10 pages', 'No phone in bed', 'Plan tomorrow'];
 const MOVES = ['Walk', 'Run', 'Gym', 'Yoga', 'Cycle', 'Sport'];
-const DEF = { name: '', look: 'ember', ...POUR, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3, reelBy: '19:00' };
+const DEF = { name: '', look: 'ember', ...POUR, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, km: 5, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3, reelBy: '19:00' };
 
 const today = () => key(new Date());
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -53,7 +54,7 @@ function progress(k) {
   const pl = plansOn(k), tp = topOn(k), hb = habitsOn(k);
   const plans = [pl.filter(e => d.ev?.[e.id]).length + tp.filter(t => t.done).length, pl.length + tp.length];
   const habits = [hb.filter(h => d.hab?.[h.id]).length, hb.length], water = [drunk(d, s), goalOf(watered(k), s)], reel = reels.part(k);
-  const parts = [plans, water, habits, reel, book.part(k)].filter(p => p?.[1]).map(p => Math.min(1, p[0] / p[1]));
+  const parts = [plans, water, habits, reel, book.part(k), walks.part(k)].filter(p => p?.[1]).map(p => Math.min(1, p[0] / p[1]));
   return { plans, water, habits, reel, score: Math.round(parts.reduce((a, b) => a + b, 0) / (parts.length || 1) * 100) };
 }
 function streak(h) {
@@ -140,7 +141,7 @@ function viewToday() {
   const sc = wk.map(x => progress(x).score);
   const week = card('pulse', 'Last 7 days', `avg ${Math.round(sc.reduce((a, b) => a + b, 0) / 7)}%`, `<div class="week" style="flex:1;min-height:120px">${wk.map((x, i) => `<button class="${x === k ? 'now' : ''}" aria-label="${fmtDay(x)}, ${sc[i]} percent" ${A('goto', x)}><span style="height:${Math.max(5, sc[i])}%"></span>${DAYS[dow(x)][0]}</button>`).join('')}</div>`, 'c-week o11');
   const fold = `<button class="btn f4-fold" aria-expanded="${four.more}" ${A('fourmore')}><span>${four.more ? 'Fewer trackers' : 'Sleep, workouts, reading and more'}</span>${ic('right')}</button>`;
-  return `<div class="bento" data-four="${four.open || ''}" ${four.more ? 'data-more' : ''}>${hero}${list}${top}${four.onToday(k)}${fold}${book.onToday(k)}${plan}${water}${sleep}${move}${habits}${sofar}${read}${reels.todayCard(k)}${week}${cycleCard(k)}</div>`;
+  return `<div class="bento" data-four="${four.open || ''}" ${four.more ? 'data-more' : ''}>${hero}${list}${top}${four.onToday(k)}${fold}${book.onToday(k)}${plan}${water}${sleep}${move}${habits}${sofar}${read}${reels.todayCard(k)}${walks.view(k)}${week}${cycleCard(k)}</div>`;
 }
 
 /* ---------- Cycle: off until turned on, and kept only in this browser ---------- */
@@ -245,7 +246,7 @@ function viewSetup() {
   return `<div class="head"><h1>Setup</h1></div><div class="two">
   ${card('edit', 'You', '', `<label class="f">Your name<input id="s-name" maxlength="40" data-s="name" value="${esc(s.name)}"></label><div class="fields"><label class="f">Clock<select id="s-h24" data-s="h24"><option value="" ${s.h24 ? '' : 'selected'}>1:30pm</option><option value="1" ${s.h24 ? 'selected' : ''}>13:30</option></select></label><label class="f">Week starts on<select id="s-first" data-s="first"><option value="1" ${s.first ? 'selected' : ''}>Monday</option><option value="0" ${s.first ? '' : 'selected'}>Sunday</option></select></label></div>`)}
   ${card('palette', 'Colors', '', `<p class="mute">One tap changes the whole planner.</p><div class="sw">${swatches()}</div><label class="check"><input type="checkbox" id="s-moving" ${FX.moving() ? 'checked' : ''}><span>Live background and icons<br><small class="mute">Only on this device. Turn off to save battery.</small></span></label>`)}
-  ${card('year', 'Daily goals', '', `<div class="fields">${num('sleep', 'Hours of sleep', 1, 14, .5)}${num('steps', 'Steps', 0, 100000, 500)}${num('pages', 'Pages to read', 1, 500)}${num('moves', 'Workouts a week', 1, 21)}</div>`)}
+  ${card('year', 'Daily goals', '', `<div class="fields">${num('sleep', 'Hours of sleep', 1, 14, .5)}${num('steps', 'Steps', 0, 100000, 500)}${num('pages', 'Pages to read', 1, 500)}${num('moves', 'Workouts a week', 1, 21)}${num('km', 'Kilometres to walk', .5, 60, .5)}</div>`)}
   ${card('drop', 'Water', '', `<div class="fields">${num('waterL', 'Litres a day', .5, 6, .25)}${num('ml', 'Glass, ml', 50, 2000, 10)}${num('bottle', 'Bottle, ml', 50, 3000, 10)}${clockIn('up', 'Usually awake from')}${clockIn('down', 'Usually in bed by')}</div><p class="mute">The pace runs from waking up until an hour and a half before bed. Logging your exact wake-up time moves that day’s start.</p>`)}
   ${card('clock', 'Nudges', { on: 'on for this device', blocked: 'blocked' }[nudge.state] || 'off', `<p>Notifications that come only when something is still left to do.</p>${{ no: '<p class="mute">This browser cannot show notifications. On an iPhone, add ProdMaxx to the Home Screen first.</p>', blocked: '<p class="mute">Notifications are blocked. Allow them for ProdMaxx in your phone or browser settings, then come back.</p>', off: `<div class="row"><button class="btn go" ${A('nudgeon')}>${nudge.busy ? 'Turning on' : 'Turn on for this device'}</button></div>`, on: `<div class="row wrap"><button class="btn" ${A('nudgetest')}>Send a test</button><button class="btn" ${A('nudgeoff')}>Turn off here</button></div>` }[nudge.state]}${nudge.topics.map(t => `<label class="check"><input type="checkbox" id="s-n-${esc(t.id)}" data-n="${esc(t.id)}" ${s.nudges?.[t.id] === false ? '' : 'checked'}><span>${esc(t.name)}<br><small class="mute">${esc(t.about)}</small></span></label>`).join('')}`)}
   ${card('list', 'Calendar categories', '', `<div class="fields">${CATS.map(c => `<label class="f"><span class="row mute"><i class="dot" style="--c:${c[2]}"></i>${c[1]}</span><input id="s-cat-${c[0]}" maxlength="24" data-cat="${c[0]}" value="${esc(cat(c[0]).name)}"></label>`).join('')}</div>`)}
@@ -456,6 +457,8 @@ const DO = {
   },
   signin() { location.reload(); },
 };
+const walks = Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setup, card });
+for (const n in walks.DO) DO[n] = (x, el, e) => walks.DO[n](x, el, e, viewed());
 
 /* ---------- events ---------- */
 document.addEventListener('pointerdown', e => {
@@ -528,7 +531,7 @@ document.addEventListener('change', async e => {
   }
   else if (i.id === 'restore' && i.files[0]) {
     const f = i.files[0]; i.value = ''; let o; try { o = JSON.parse(await f.text()); } catch {}
-    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings', 'reel', 'book', 'review'].includes(v.k));
+    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings', 'reel', 'book', 'review', 'walk'].includes(v.k));
     if (!l.length) return toast('That is not a planner backup.');
     act(`${l.length} items restored`, () => l.forEach(([id, v]) => Store.set(id, v)));
   }
@@ -543,7 +546,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'z' && undo && !/INPUT|TEXTAREA/.test(document.activeElement.nodeName)) { e.preventDefault(); DO.undo(); } });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('cancel', () => { onSave = null; });
-function route() { ui.looks = false; commitNode(); const v = location.hash.slice(1); ui.view = VIEWS[v] ? v : 'today'; draw(); }
+function route() { walks.route(); ui.looks = false; commitNode(); const v = location.hash.slice(1); ui.view = VIEWS[v] ? v : 'today'; draw(); }
 addEventListener('hashchange', route); addEventListener('resize', draw);
 document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); else draw(); });
 setInterval(draw, 30000);

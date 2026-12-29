@@ -2,7 +2,8 @@
 name: Android app
 on:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    # The files from app/ are the ones packed into the app for its walk screen.
+    paths: ['android/**', '.github/workflows/android.yml', 'app/walk.*', 'app/leaflet.*', 'app/style.css', 'app/fonts/**']
 permissions:
   contents: write # to keep the build in a draft release, which only the owner can see
 jobs:
@@ -13,8 +14,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
-      - run: ./gradlew --no-daemon lintRelease assembleRelease
+      - run: ./gradlew --no-daemon lintRelease assembleRelease || { cat app/build/intermediates/lint_intermediate_text_report/release/*/*.txt; false; }
         working-directory: android
+      # The walk screen is packed from app/. Without this check, an app that misses it would still build.
+      - run: unzip -l android/app/build/outputs/apk/release/app-release-unsigned.apk | grep -q assets/walk.js
       - run: |
           gh release list --json tagName,isDraft --jq '.[] | select(.isDraft and .tagName == "android-unsigned") | .tagName' | xargs -r -n1 gh release delete --yes
           gh release create android-unsigned --draft --title android-unsigned --notes "Built from $GITHUB_SHA" android/app/build/outputs/apk/release/app-release-unsigned.apk

@@ -3,4 +3,9 @@
     <color name="brand">#FF4D00</color>
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://prodmaxx.superakash.workers.dev\"}}]</string>
     <style name="Launch" parent="@android:style/Theme.Translucent.NoTitleBar" />
+    <style name="Walk" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+        <item name="android:windowBackground">@color/ground</item>
+    </style>
 </resources>
