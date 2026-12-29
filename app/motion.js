@@ -5,12 +5,21 @@ const FX = (() => {
   const SPRING = 'cubic-bezier(.22,1.35,.36,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
   const seen = new WeakMap();
   const vis = r => r.width && r.bottom > 0 && r.top < innerHeight;
+  const byScroll = window.CSS?.supports?.('animation-timeline:view()');
   const still = () => { try { return !!localStorage.getItem('prodmaxx-still'); } catch { return false; } };
   const root = document.documentElement; if (still()) root.dataset.still = '';
   // Two slow lights behind everything.
-  const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); sky.innerHTML = '<i></i><i></i><i></i><div class="embers"></div>'; document.body.prepend(sky);
+  const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); sky.innerHTML = '<div id="lights"><canvas width="160" height="160"></canvas><canvas width="160" height="160"></canvas></div><div class="embers"></div>'; document.body.prepend(sky);
+  // A fine grain, too faint to see, hides the steps between colors that screens show as stripes.
+  { const c = document.createElement('canvas'), n = c.width = c.height = 192, g = c.getContext('2d'), d = g.createImageData(n, n);
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() < .5 ? 0 : 255; d.data[i + 3] = Math.random() * 8; }
+    g.putImageData(d, 0, 0); root.style.setProperty('--grain', `url(${c.toDataURL()})`); }
+  let tinted;
   // Loops rest while their card is off the screen.
-  const eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(e => e.target.toggleAttribute('data-away', !e.isIntersecting)), { rootMargin: '40px' }) : null;
+  const eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(e => {
+    const el = e.target, was = el.hasAttribute('data-away'); el.toggleAttribute('data-away', !e.isIntersecting);
+    if (was && e.isIntersecting && !byScroll && on() && !still()) el.animate([{ opacity: .1, transform: 'translateY(50px) scale(.95)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: OUT });
+  }), { rootMargin: '40px' }) : null;
   const eyed = new WeakSet(); let last = null;
   const sparks = (x, y, n, far) => {
     for (let i = 0; i < n; i++) {
@@ -19,8 +28,18 @@ const FX = (() => {
     }
   };
   const embers = n => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 100}%;--s:${7 + i * 7 % 8}px;--t:${5 + i * 5 % 6}s;--d:-${i * 3.7 % 11}s;--x:${(i % 2 ? 1 : -1) * (14 + i * 11 % 40)}px"></i>`).join('');
-  sky.lastChild.innerHTML = embers(18);
+  sky.lastChild.innerHTML = embers(12);
   return {
+    // Paints the two lights in the colors of the look. The falloff is eased, so they have no edge.
+    tint(look) {
+      if (tinted === look) return; tinted = look;
+      const css = getComputedStyle(root);
+      sky.querySelectorAll('canvas').forEach((c, i) => {
+        const g = c.getContext('2d'), n = c.width / 2, r = g.createRadialGradient(n, n, 0, n, n, n), [R, G, B] = css.getPropertyValue(i ? '--acc' : '--glow').trim().match(/\w\w/g).map(h => parseInt(h, 16));
+        for (let k = 0; k <= 16; k++) r.addColorStop(k / 16, `rgba(${R},${G},${B},${(i ? .36 : 1) * (1 + Math.cos(Math.PI * k / 16)) / 2})`);
+        g.clearRect(0, 0, 2 * n, 2 * n); g.fillStyle = r; g.fillRect(0, 0, 2 * n, 2 * n);
+      });
+    },
     // The switch in Setup. Kept on the device, because it is about this screen and its battery.
     moving(v) {
       if (v == null) return !still();
