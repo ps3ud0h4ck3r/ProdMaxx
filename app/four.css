@@ -1,0 +1,42 @@
+/* The Daily 4, the week and closing the day. */
+.c-four{grid-column:1/-1}
+.f4s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.f4s li{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 10px;border-radius:20px;background:color-mix(in srgb,var(--lift) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:background .4s,box-shadow .4s}
+.f4s .full{background:color-mix(in srgb,var(--acc) 17%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}
+.f4{flex:1;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-radius:14px}
+.f4>svg:first-child{grid-area:1/1;width:52px;height:52px;fill:none;stroke:var(--line);stroke-width:4;overflow:visible}.f4 .pip{fill:var(--ink);stroke:var(--card);stroke-width:1.2}
+.f4>.i{grid-area:1/1;justify-self:center;color:var(--mid)}.full .f4>.i{color:var(--acc);stroke-width:2.6}
+.f4 span{display:grid;line-height:1.3}.f4 b{font:800 23px/1.05 var(--h);text-transform:uppercase}.f4 small{overflow-wrap:anywhere}.f4 .cue{color:var(--ink);font-weight:500}
+.f4s .btn{padding:0 14px;gap:5px;flex:none;white-space:nowrap}.f4s .btn .i{width:16px;height:16px}
+.f4-end{display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap}.f4-end p{flex:1 1 260px;font-weight:500}
+.f4-days{display:flex;gap:6px}.f4-days button{display:grid;justify-items:center;gap:3px;min-width:44px;padding:4px 0;border-radius:12px;font:500 13px var(--m);color:var(--mute)}.f4-days .now{background:var(--lift);color:var(--ink)}
+.stamp{fill:none;flex:none}.stamp circle{stroke:var(--line);stroke-width:3.4;stroke-dasharray:10.6 60;transition:stroke .4s,stroke-width .4s}.stamp .m2{stroke:var(--acc)}.stamp .m1{stroke:var(--mid);stroke-width:1.6}.stamp .mx{opacity:.35}.stamp path{stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f4-ch{padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 13%,var(--card));font-weight:600}.f4-ch .mono{display:block}
+.f4-set{border:0;margin:0;padding:0;display:grid;gap:8px}.f4-set legend{display:flex;align-items:center;gap:8px;padding:0 0 8px;font-weight:700}.f4-set .fields{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.f4-shut{display:flex;align-items:center;gap:20px}.f4-shut ul{flex:1;display:grid;gap:6px}.f4-shut li{display:flex;align-items:center;gap:9px}.f4-shut b{flex:1}
+.f4-left{display:grid;gap:8px}.f4-left li{display:grid;grid-template-columns:minmax(0,1fr) 138px;gap:12px;align-items:center}.f4-left span{overflow-wrap:anywhere;font-weight:500}
+.f4-try .chip{white-space:normal;flex:0 1 auto;padding-block:8px;line-height:1.25}
+.wk4s{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}.wk4s th:first-child{width:86px;text-align:start}.wk4s th{font:500 13px var(--m);color:var(--mute);padding:0}.wk4s th.now{color:var(--ink);font-weight:700}.wk4s tbody th .i{display:inline-block;vertical-align:middle;margin-inline-end:7px;color:var(--mid)}.wk4s abbr{text-decoration:none}
+.wk4{display:grid;place-items:center;width:100%;height:46px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mute)}.wk4.m2{background:var(--acc);color:var(--on);box-shadow:none}.wk4.m1{box-shadow:inset 0 0 0 1.5px var(--acc)}.wk4.m1 i{width:12px;height:12px;border-radius:50%;background:var(--acc)}.wk4.x{opacity:.35}
+.wk4-key{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.wk4-key .wk4{width:22px;height:22px;border-radius:7px}.wk4-key .wk4:not(:first-child){margin-inline-start:10px}.wk4-key .i{width:14px;height:14px}.wk4-key .m1 i{width:8px;height:8px}
+.wk4-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}.wk4-f div{display:grid;gap:5px;align-content:start}.wk4-f .big{font-size:52px}.wk4-f span{font-weight:500}
+.now-do{font:800 30px/1 var(--h);text-transform:uppercase;overflow-wrap:anywhere}
+.f4-fold{display:none}#gear,.addtab{display:none}
+
+@media(max-width:1180px){.f4s{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .f4s{grid-template-columns:minmax(0,1fr);gap:8px}.f4s li{padding:8px 10px 8px 8px}.f4-days{width:100%;justify-content:space-between;gap:2px}.f4-days button{min-width:0;flex:1}
+  .f4-set .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.f4-set .fields label:last-child{grid-column:1/-1}
+  /* Today is short: a Daily 4 row opens its own card, and the other trackers wait behind one button. */
+  .bento>:is(.c-book,.c-walk,.c-water,.c-reel){display:none;order:2}
+  .bento[data-four=write]>.c-book,.bento[data-four=walk]>.c-walk,.bento[data-four=water]>.c-water,.bento[data-four=reel]>.c-reel{display:flex}
+  .bento>.c-top{grid-column:1/-1;order:3}.bento>.c-plan{order:4}.bento>:is(.c-list,.c-light){order:5}.f4-fold{display:flex;order:7;width:100%;min-height:52px;justify-content:space-between}
+  .bento>:is(.c-sofar,.c-sleep,.c-move,.c-read,.c-week){order:8}.bento:not([data-more])>:is(.c-sofar,.c-sleep,.c-move,.c-read,.c-week){display:none}.bento>.c-read{grid-column:1/-1}.c-read .end{display:flex}
+  .f4-fold .i{transition:transform .3s;transform:rotate(90deg)}[data-more] .f4-fold .i{transform:rotate(-90deg)}
+  #gear{display:grid}nav a[href="#setup"]{display:none}
+  /* Add and Talk sit in the bar, so nothing floats over the page. */
+  .addtab{display:grid;place-items:center;width:clamp(41px,12.6vw,54px);min-height:52px}.addtab .i{width:38px;height:38px;padding:8px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}.addtab.say .i{background:var(--acc);color:var(--on);box-shadow:0 0 16px color-mix(in srgb,var(--acc) 50%,transparent)}
+  nav a{width:clamp(41px,12.6vw,54px);display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px}nav a span{display:block;font-size:10.5px;letter-spacing:-.01em;line-height:1}#pill{height:52px;border-radius:20px}
+  #fab,.fab.talk{display:none}main{padding-bottom:112px}
+}
+@media(max-width:359px){nav a span{display:none}}
