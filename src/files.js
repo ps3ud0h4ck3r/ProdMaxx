@@ -17,6 +17,9 @@ import monoExt from '../app/fonts/jetbrains-mono-latin-ext.woff2';
 import text from '../app/fonts/schibsted-grotesk-latin.woff2';
 import textExt from '../app/fonts/schibsted-grotesk-latin-ext.woff2';
 
+// Tells Android that the ProdMaxx app may open this site full screen. The fingerprint is of the key that signs the app.
+const APP = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'dev.workers.superakash.prodmaxx', sha256_cert_fingerprints: ['12:A0:32:17:22:BF:7A:F2:1A:FE:9E:14:46:2E:49:C9:1D:5B:1A:DB:1E:FE:E9:5B:E1:8C:65:CC:86:58:66:51'] } }];
+
 const JS = 'text/javascript; charset=utf-8';
 let made, fill;
 
@@ -37,6 +40,7 @@ export function files(version) {
     '/style.css': { type: 'text/css; charset=utf-8', body: css },
     '/sw.js': { type: JS, body: sw.replace('%VERSION%', version).replace('%FILES%', JSON.stringify(keep)) },
     '/manifest.webmanifest': { type: 'application/manifest+json', body: JSON.stringify(manifest) },
+    '/.well-known/assetlinks.json': { type: 'application/json', body: JSON.stringify(APP) },
     '/fonts/LICENSES.txt': { type: 'text/plain; charset=utf-8', body: licenses },
   };
   for (const n in scripts) made[`/${n}.js`] = { type: JS, body: scripts[n] };

@@ -1,0 +1,5 @@
+<resources>
+    <style name="Launch" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/ground</item>
+    </style>
+</resources>

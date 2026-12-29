@@ -5,6 +5,7 @@ A personal planner that runs on your own Cloudflare account, at `prodmaxx.supera
 - `app/` is what runs in the browser. `store.js` saves and syncs, `sw.js` makes it open offline.
 - `src/` is the Worker. It serves the app and the `/api/items` address that reads and writes the D1 database.
 - `migrations/` is the database layout.
+- `android/` is the Android app. It opens the site full screen in the phone's Chrome.
 
 ## Sign-in
 
@@ -22,3 +23,7 @@ A new file in `migrations/` has to be applied before the code that needs it goes
 ## Working on it
 
 `npm install`, put `PASSWORD=some-long-password` in a file named `.dev.vars`, then `npm run dev` for a local copy with its own database, and `npm test` for the tests.
+
+## Android app
+
+The app shows the live site, so a change to the site needs no new app. A new app is only needed when something in `android/` changes. Then raise `versionCode`, let the "Android app" workflow build the unsigned APK, and sign it with the ProdMaxx key using `apksigner`. The key is not in this repository. `src/files.js` holds its fingerprint, and the app shows an address bar if the two don't match.
