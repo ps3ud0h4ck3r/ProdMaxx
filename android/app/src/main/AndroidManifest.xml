@@ -2,6 +2,16 @@
 <!-- Opens the planner's site full screen in the phone's own Chrome. Android checks that the site and the app
      belong together through /.well-known/assetlinks.json on the site, which holds the signing key's fingerprint. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For measuring a walk. Location is only used while the walk screen is open or a walk is going on. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
     <application
         android:label="ProdMaxx"
         android:icon="@mipmap/icon"
@@ -30,6 +40,27 @@
                 <data android:scheme="https" android:host="prodmaxx.superakash.workers.dev" />
             </intent-filter>
         </activity>
+
+        <!-- Opened by the planner with prodmaxx://walk. Its own task, so the planner stays where it was. -->
+        <activity android:name=".WalkActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity="" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" android:theme="@style/Walk">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="prodmaxx" android:host="walk" />
+            </intent-filter>
+        </activity>
+        <service android:name=".WalkService" android:exported="false" android:foregroundServiceType="location" />
+
+        <!-- Shows the planner's own notifications as ProdMaxx instead of Chrome. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+        <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:enabled="true" android:exported="true">
+            <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/nudge" />
+            <intent-filter>
+                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
 
         <!-- Hands the splash picture to Chrome. -->
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:grantUriPermissions="true" android:exported="false">

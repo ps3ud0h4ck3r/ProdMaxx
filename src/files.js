@@ -2,6 +2,8 @@
 import html from '../app/index.html';
 import loginHtml from '../app/login.html';
 import css from '../app/style.css';
+import walkCss from '../app/walk.css';
+import mapCss from '../app/leaflet.css';
 import app from '../app/app.js';
 import device from '../app/device.js';
 import logic from '../app/logic.js';
@@ -9,6 +11,9 @@ import motion from '../app/motion.js';
 import store from '../app/store.js';
 import ear from '../app/ear.js';
 import talk from '../app/talk.js';
+import walk from '../app/walk.js';
+import leaflet from '../app/leaflet.js';
+import carry from '../app/carry.js';
 import sw from '../app/sw.js';
 import licenses from '../app/fonts/LICENSES.txt';
 import icon from '../app/icon.png';
@@ -30,22 +35,23 @@ export function files(version) {
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
   fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
-  const scripts = { app, device, ear, logic, motion, store, talk };
+  const scripts = { app, device, ear, logic, motion, store, talk, walk, leaflet, carry };
+  const styles = { style: css, walk: walkCss, leaflet: mapCss };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {
     id: '/', name: 'ProdMaxx', short_name: 'ProdMaxx', start_url: '/', scope: '/', display: 'standalone', background_color: '#060403', theme_color: '#060403',
     icons: ['any', 'maskable'].map(purpose => ({ src: iconUrl, sizes: '512x512', type: 'image/png', purpose })),
   };
-  const keep = ['/', `/style.css?v=${version}`, ...Object.keys(scripts).map(n => `/${n}.js?v=${version}`), ...Object.keys(fonts).map(n => `/fonts/${n}.woff2`)];
+  const keep = ['/', ...Object.keys(styles).map(n => `/${n}.css?v=${version}`), ...Object.keys(scripts).map(n => `/${n}.js?v=${version}`), ...Object.keys(fonts).map(n => `/fonts/${n}.woff2`)];
   made = {
     '/': { type: 'text/html; charset=utf-8', body: fill(html) },
-    '/style.css': { type: 'text/css; charset=utf-8', body: css },
     '/sw.js': { type: JS, body: sw.replace('%VERSION%', version).replace('%FILES%', JSON.stringify(keep)) },
     '/manifest.webmanifest': { type: 'application/manifest+json', body: JSON.stringify(manifest) },
     '/.well-known/assetlinks.json': { type: 'application/json', body: JSON.stringify(APP) },
     '/fonts/LICENSES.txt': { type: 'text/plain; charset=utf-8', body: licenses },
   };
   for (const n in scripts) made[`/${n}.js`] = { type: JS, body: scripts[n] };
+  for (const n in styles) made[`/${n}.css`] = { type: 'text/css; charset=utf-8', body: styles[n] };
   for (const n in fonts) made[`/fonts/${n}.woff2`] = { type: 'font/woff2', body: fonts[n] };
   return made;
 }

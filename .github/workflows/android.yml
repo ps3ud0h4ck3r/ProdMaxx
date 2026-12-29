@@ -19,3 +19,26 @@ jobs:
           gh release list --json tagName,isDraft --jq '.[] | select(.isDraft and .tagName == "android-unsigned") | .tagName' | xargs -r -n1 gh release delete --yes
           gh release create android-unsigned --draft --title android-unsigned --notes "Built from $GITHUB_SHA" android/app/build/outputs/apk/release/app-release-unsigned.apk
         env: { GH_TOKEN: '${{ github.token }}' }
+  # Temporary: look at the walk screen on an emulator.
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: ./gradlew --no-daemon assembleDebug
+        working-directory: android
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash android/look.sh
+      - run: |
+          gh release list --json tagName,isDraft --jq '.[] | select(.isDraft and .tagName == "android-look") | .tagName' | xargs -r -n1 gh release delete --yes
+          gh release create android-look --draft --title android-look --notes "Built from $GITHUB_SHA" look/*
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
