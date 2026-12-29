@@ -5,6 +5,7 @@ import css from '../app/style.css';
 import walkCss from '../app/walk.css';
 import mapCss from '../app/leaflet.css';
 import app from '../app/app.js';
+import book from '../app/book.js';
 import device from '../app/device.js';
 import logic from '../app/logic.js';
 import motion from '../app/motion.js';
@@ -40,7 +41,7 @@ export function files(version) {
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
   fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
-  const scripts = { app, device, ear, logic, motion, nudge, pace: pace.replace(/^export /gm, ''), reels, store, talk, water, walk, leaflet, carry };
+  const scripts = { app, book, device, ear, logic, motion, nudge, pace: pace.replace(/^export /gm, ''), reels, store, talk, water, walk, leaflet, carry };
   const styles = { style: css, walk: walkCss, leaflet: mapCss };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {
