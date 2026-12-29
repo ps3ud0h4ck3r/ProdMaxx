@@ -14,6 +14,7 @@ import talk from '../app/talk.js';
 import walk from '../app/walk.js';
 import leaflet from '../app/leaflet.js';
 import carry from '../app/carry.js';
+import reels from '../app/reels.js';
 import sw from '../app/sw.js';
 import licenses from '../app/fonts/LICENSES.txt';
 import icon from '../app/icon.png';
@@ -35,7 +36,7 @@ export function files(version) {
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
   fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
-  const scripts = { app, device, ear, logic, motion, store, talk, walk, leaflet, carry };
+  const scripts = { app, device, ear, logic, motion, reels, store, talk, walk, leaflet, carry };
   const styles = { style: css, walk: walkCss, leaflet: mapCss };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {

@@ -19,10 +19,8 @@ fix 0 0
 adb shell am start -W -n $P/com.google.androidbrowserhelper.trusted.LauncherActivity; sleep 25; shot 01-planner
 adb forward tcp:9222 localabstract:chrome_devtools_remote
 big() { node ../android/page.mjs "document.body.insertAdjacentHTML('beforeend','<button id=zz style=position:fixed;z-index:99;left:0;top:60%;width:100%;height:30%;background:red>go</button>');zz.onclick=()=>{$1};1"; sleep 1; adb shell input tap 540 1750; }
-big "Notification.requestPermission().then(x=>document.title='nudge '+x)" > nudge.txt 2>&1; sleep 5; shot 02-nudge; tap 'allow$'; sleep 3; node ../android/page.mjs "document.title" >> nudge.txt 2>&1
-node ../android/page.mjs "zz.remove()"
 big "location.href='intent://walk?goal=1000&before=200&look=ember#Intent;scheme=prodmaxx;package=$P;S.browser_fallback_url=https%3A%2F%2Fexample.com;end'" > intent.txt 2>&1
-sleep 8; shot 03-ask; tap 'while using'; sleep 3; shot 04-after; tap 'allow$'; sleep 2
+sleep 8; shot 02-tapped; adb shell dumpsys activity activities | grep -i resumed > resumed.txt; grep -q WalkActivity resumed.txt || { adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=200&look=ember'"; sleep 6; }; shot 03-ask; tap 'while using'; sleep 3; shot 04-after; tap 'allow$'; sleep 2
 for i in 1 2 3 4 5 6 7 8; do fix 0 0; sleep 1; done; shot 05-ready; tap 'start walk'; sleep 2
 for i in $(seq 1 25); do fix $((i*4)) 0; sleep 1; done; shot 06-walking
 adb shell input keyevent POWER; sleep 1; adb shell dumpsys power | grep mWakefulness=
@@ -35,4 +33,6 @@ adb shell cat /data/data/$P/files/walk.txt > points.txt; wc -l points.txt
 adb shell am kill $P; adb shell kill $(adb shell pidof $P); sleep 4; adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=200&look=ember'"; sleep 8; shot 09-back
 tap 'end walk'; sleep 12; shot 10-planner; node ../android/page.mjs "location.href + ' ' + document.title" > end.txt 2>&1; cat end.txt
 adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=1000&look=paper'"; sleep 6; shot 11-paper; tap 'send my last'; sleep 8; shot 12-again
+adb shell am force-stop com.android.chrome; adb shell am start -n $P/com.google.androidbrowserhelper.trusted.LauncherActivity; sleep 12
+big "Notification.requestPermission().then(x=>document.title='nudge '+x)" > nudge.txt 2>&1; sleep 5; shot 13-nudge; tap 'allow$'; sleep 3; node ../android/page.mjs "document.title" >> nudge.txt 2>&1
 adb logcat -d | grep -iE 'prodmaxx|AndroidRuntime|chromium.*CONSOLE|cr_' | grep -v AppsFilter | tail -1500 > log.txt; rm -f cl u.xml; true

@@ -24,7 +24,7 @@ const AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth
 const LIGHT = ['Drink a glass of water', 'Step outside for five minutes', 'Tidy one small thing'];
 const IDEAS = ['Move for 30 minutes', 'Read 10 pages', 'No phone in bed', 'Plan tomorrow'];
 const MOVES = ['Walk', 'Run', 'Gym', 'Yoga', 'Cycle', 'Sport'];
-const DEF = { name: '', look: 'ember', water: 8, ml: 250, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, km: 5, cats: {}, book: '' };
+const DEF = { name: '', look: 'ember', water: 8, ml: 250, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, km: 5, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3 };
 
 const today = () => key(new Date());
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -49,9 +49,9 @@ function progress(k) {
   if (d.light) { const n = LIGHT.filter((_, i) => d.lt?.[i]).length; return { light: true, score: Math.round(n / 3 * 100) }; }
   const pl = plansOn(k), tp = topOn(k), hb = habitsOn(k);
   const plans = [pl.filter(e => d.ev?.[e.id]).length + tp.filter(t => t.done).length, pl.length + tp.length];
-  const habits = [hb.filter(h => d.hab?.[h.id]).length, hb.length], water = [d.water || 0, s.water];
-  const parts = [plans, water, habits, walks.part(k)].filter(p => p[1]).map(p => Math.min(1, p[0] / p[1]));
-  return { plans, water, habits, score: Math.round(parts.reduce((a, b) => a + b, 0) / (parts.length || 1) * 100) };
+  const habits = [hb.filter(h => d.hab?.[h.id]).length, hb.length], water = [d.water || 0, s.water], reel = reels.part(k);
+  const parts = [plans, water, habits, reel, walks.part(k)].filter(p => p?.[1]).map(p => Math.min(1, p[0] / p[1]));
+  return { plans, water, habits, reel, score: Math.round(parts.reduce((a, b) => a + b, 0) / (parts.length || 1) * 100) };
 }
 function streak(h) {
   let n = 0, k = today();
@@ -118,8 +118,8 @@ function viewToday() {
     : `<p class="empty">Pick one to start, or write your own.</p><div class="row wrap">${IDEAS.map(x => `<button class="chip" ${A('hbidea', x)}>${ic('plus')}${x}</button>`).join('')}</div>`) + `<div class="end">${adder('q-hab', 'New habit', 'habit')}</div>`, 'c-habits o6');
 
   const pc = v => v[1] ? Math.min(100, Math.round(v[0] / v[1] * 100)) : 0;
-  const rings = p.light ? [['Small things', [LIGHT.filter((_, i) => d.lt?.[i]).length, 3], 'var(--acc)', 'done']] : [['Plans', p.plans, 'var(--acc)', 'done'], ['Water', p.water, 'var(--mid)', 'glasses'], ['Habits', p.habits, 'var(--acc2)', 'done']];
-  const sofar = card('spiral', 'The day so far', '', `<div class="row" style="gap:16px;flex:1"><svg style="width:min(38%,150px);flex:none;overflow:visible" viewBox="0 0 120 120" aria-hidden="true">${rings.map(([, v, c], i) => arc(53 - i * 15, 11, pc(v) / 100, c)).join('')}</svg><div class="legend">${rings.map(([n, v, c, u]) => `<div><i class="dot" style="--c:${c}"></i><b>${n.toUpperCase()}</b><strong><span data-n="${pc(v)}">${pc(v)}</span><small>%</small></strong><span class="mono">${v[0]} of ${v[1]} ${u}</span></div>`).join('')}</div></div>`, 'c-sofar o2');
+  const rings = p.light ? [['Small things', [LIGHT.filter((_, i) => d.lt?.[i]).length, 3], 'var(--acc)', 'done']] : [['Plans', p.plans, 'var(--acc)', 'done'], ['Water', p.water, 'var(--mid)', 'glasses'], ['Habits', p.habits, 'var(--acc2)', 'done'], ...(p.reel ? [['Reel', p.reel, 'var(--ink)', 'posted']] : [])], gap = Math.min(15, 48 / rings.length);
+  const sofar = card('spiral', 'The day so far', '', `<div class="row" style="gap:16px;flex:1"><svg style="width:min(38%,150px);flex:none;overflow:visible" viewBox="0 0 120 120" aria-hidden="true">${rings.map(([, v, c], i) => arc(53 - i * gap, gap - 4, pc(v) / 100, c)).join('')}</svg><div class="legend">${rings.map(([n, v, c, u]) => `<div><i class="dot" style="--c:${c}"></i><b>${n.toUpperCase()}</b><strong><span data-n="${pc(v)}">${pc(v)}</span><small>%</small></strong><span class="mono">${v[0]} of ${v[1]} ${u}</span></div>`).join('')}</div></div>`, 'c-sofar o2');
 
   const w = d.water || 0, fill = 122 * (1 - Math.min(1, w / s.water));
   const water = card('drop', 'Water', '', `<div class="row" style="gap:14px"><svg class="glass" id="glass" viewBox="0 0 104 132" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--mid)"/><stop offset="1" stop-color="var(--acc)"/></linearGradient><clipPath id="gc"><path d="M7 5h90l-8 113q-1 9-10 9H25q-9 0-10-9z"/></clipPath></defs><g clip-path="url(#gc)"><rect width="104" height="132" fill="var(--bg)" opacity=".55"/><g class="level" style="transform:translateY(${fill}px)"><path class="sway" d="M-60 12q19-7 38 0t38 0 38 0 38 0 38 0 38 0V150H-60z" fill="url(#wg)"/></g><rect x="19" y="16" width="7" height="88" rx="3.5" fill="#fff" opacity=".3"/></g><path d="M7 5h90l-8 113q-1 9-10 9H25q-9 0-10-9z" fill="none" stroke="var(--mute)" stroke-width="2" opacity=".7"/><path class="drop" d="M52 0q9 12 9 18a9 9 0 0 1-18 0q0-6 9-18z" fill="var(--mid)" opacity="0"/></svg><p class="big" id="wn" data-n="${w}">${w}</p><p class="mono">of ${s.water} glasses<br>${+(w * s.ml / 1000).toFixed(2)} of ${+(s.water * s.ml / 1000).toFixed(2)} L</p></div><div class="drops" aria-hidden="true">${Array.from({ length: Math.min(20, Math.max(s.water, w)) }, (_, i) => `<i class="${i < w ? 'y' : ''}"></i>`).join('')}</div><p>${w >= s.water ? 'Goal reached' : `${s.water - w} to go`}</p><div class="row end"><button class="ib fill" aria-label="One glass less" ${A('water', -1)}>${ic('minus')}</button><button class="ib go" aria-label="One glass more" ${A('water', 1)}>${ic('plus')}</button><button class="btn" aria-label="Add a bottle, two glasses" ${A('water', 2)}>Bottle</button></div>`, 'c-water o7');
@@ -137,7 +137,7 @@ function viewToday() {
 
   const sc = wk.map(x => progress(x).score);
   const week = card('pulse', 'Last 7 days', `avg ${Math.round(sc.reduce((a, b) => a + b, 0) / 7)}%`, `<div class="week" style="flex:1;min-height:120px">${wk.map((x, i) => `<button class="${x === k ? 'now' : ''}" aria-label="${fmtDay(x)}, ${sc[i]} percent" ${A('goto', x)}><span style="height:${Math.max(5, sc[i])}%"></span>${DAYS[dow(x)][0]}</button>`).join('')}</div>`, 'c-week o11');
-  return `<div class="bento">${hero}${list}${top}${plan}${water}${sleep}${move}${habits}${sofar}${read}${walks.view(k)}${week}${cycleCard(k)}</div>`;
+  return `<div class="bento">${hero}${list}${top}${plan}${water}${sleep}${move}${habits}${sofar}${read}${reels.todayCard(k)}${walks.view(k)}${week}${cycleCard(k)}</div>`;
 }
 
 /* ---------- Cycle: off until turned on, and kept only in this browser ---------- */
@@ -271,7 +271,8 @@ function kids(a, b) {
   }
   while (x) { const z = x.nextSibling; x.remove(); x = z; }
 }
-const VIEWS = { today: viewToday, calendar: viewCalendar, year: viewYear, maps: viewMaps, notes: viewNotes, setup: viewSetup };
+const VIEWS = { today: viewToday, calendar: viewCalendar, year: viewYear, maps: viewMaps, notes: viewNotes, setup: viewSetup, reels: () => reels.view() };
+const UNDER = { reels: 'today' }; // pages without a tab of their own, and the tab they belong to
 let queued = false, drawn = null, fx = [];
 const after = fn => { fx.push(fn); draw(); }; // runs once the page shows the change
 function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
@@ -283,7 +284,7 @@ function paint() {
   const st = Store.status, d = new Date();
   $('#status').textContent = st === 'device' ? 'This device' : st === 'opening' ? '' : st === 'late' ? 'Offline' : st === 'signin' ? 'Signed out' : Store.saving ? 'Saving' : 'Saved';
   $('#clock').textContent = time(nowMin()); $('#date').textContent = `${DAYS[d.getDay()].slice(0, 3)} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
-  put($('#links'), NAV.map(([v, n]) => `<a href="#${v}" ${v === ui.view ? 'aria-current="page"' : ''} aria-label="${n}">${ic(v)}<span>${v === 'year' ? planYear() : n}</span></a>`).join(''));
+  put($('#links'), NAV.map(([v, n]) => `<a href="#${v}" ${v === (UNDER[ui.view] || ui.view) ? 'aria-current="page"' : ''} aria-label="${n}">${ic(v)}<span>${v === 'year' ? planYear() : n}</span></a>`).join(''));
   const a = $('#links [aria-current]'), pill = $('#pill'); pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft + 5}px)`;
   $('#looks').hidden = !ui.looks; if (ui.looks) put($('#looks'), swatches());
   if (!Store.shown) return;
@@ -520,7 +521,7 @@ document.addEventListener('change', async e => {
   }
   else if (i.id === 'restore' && i.files[0]) {
     const f = i.files[0]; i.value = ''; let o; try { o = JSON.parse(await f.text()); } catch {}
-    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings', 'walk'].includes(v.k));
+    const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([id, v]) => /^[\w-]{3,80}$/.test(id) && v && ['ev', 'td', 'hb', 'goal', 'note', 'map', 'day', 'wheel', 'settings', 'reel', 'walk'].includes(v.k));
     if (!l.length) return toast('That is not a planner backup.');
     act(`${l.length} items restored`, () => l.forEach(([id, v]) => Store.set(id, v)));
   }
@@ -538,7 +539,9 @@ setInterval(draw, 30000);
 
 Store.events({ change: draw, fail: c => toast(c === 'too_big' ? 'That is too long to save. Make it shorter and try again.' : c === 'retrying' ? 'Still trying to save. Your changes are kept on this device.' : 'That change could not be saved.') });
 $('#palette').innerHTML = ic('palette'); $('#fab').innerHTML = ic('plus'); $('#talkfab').innerHTML = ic('mic') + '<span>Talk</span>';
-const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep });
+const reels = Reels({ Store, ICON, FX, esc, ic, uid, today, nowMin, viewed, setup, day, A, tick, card, adder, form, F, Sel, act, toast, flyTo, after, editEvent });
+Object.assign(DO, reels.DO); Object.assign(FORMS, reels.FORMS);
+const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep, reels });
 if (mic) {
   mic.onFinal = text => { const i = document.getElementById(listening); if (!i) return; i.value = (i.value ? i.value.trimEnd() + ' ' : '') + text.trim(); i.dispatchEvent(new Event('input', { bubbles: true })); };
   mic.onStop = () => { listening = null; draw(); };
