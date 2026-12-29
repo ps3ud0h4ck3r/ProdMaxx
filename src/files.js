@@ -4,7 +4,10 @@ import loginHtml from '../app/login.html';
 import css from '../app/style.css';
 import walkCss from '../app/walk.css';
 import mapCss from '../app/leaflet.css';
+import fourCss from '../app/four.css';
 import app from '../app/app.js';
+import four from '../app/four.js';
+import fourRules from '../app/four-rules.js';
 import book from '../app/book.js';
 import device from '../app/device.js';
 import logic from '../app/logic.js';
@@ -41,8 +44,8 @@ export function files(version) {
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
   fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
-  const scripts = { app, book, device, ear, logic, motion, nudge, pace: pace.replace(/^export /gm, ''), reels, store, talk, water, walk, leaflet, carry };
-  const styles = { style: css, walk: walkCss, leaflet: mapCss };
+  const scripts = { app, book, device, ear, four, 'four-rules': fourRules.replace(/^export /gm, ''), logic, motion, nudge, pace: pace.replace(/^export /gm, ''), reels, store, talk, water, walk, leaflet, carry };
+  const styles = { style: css, four: fourCss, walk: walkCss, leaflet: mapCss };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {
     id: '/', name: 'ProdMaxx', short_name: 'ProdMaxx', start_url: '/', scope: '/', display: 'standalone', background_color: '#060403', theme_color: '#060403',

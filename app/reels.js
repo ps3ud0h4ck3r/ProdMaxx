@@ -49,6 +49,7 @@ const Reels = app => {
   const count = (n, w = 'reel') => `${n} ${w}${n === 1 ? '' : 's'}`;
   const near = k => fmtDay(k, today()).replace(/^(Today|Tomorrow|Yesterday)$/, x => x.toLowerCase());
   const post = (id, k) => { const r = Store.get(id); act(`Posted for ${near(k)}`, () => set(id, { st: 3, done: k, mv: Date.now() })); return r; };
+  const moved = () => app.D(today(), { rs: true }); // the day's small version in the Daily 4
   const left = st => STEPS.slice(st).join(', ');
 
   /* ---------- pieces ---------- */
@@ -121,7 +122,7 @@ const Reels = app => {
   const DO = {
     reelstep(x) {
       const r = Store.get(x); if (!r || r.done) return; const st = Math.min(3, (r.st | 0) + 1), at = Date.now();
-      act(st === 3 ? 'Ready to post. It’s in your bank' : `${WAS[st - 1]}. Next: ${STEPS[st]}`, () => set(x, { st, mv: at, ...(st === 3 && { o: at }) }));
+      act(st === 3 ? 'Ready to post. It’s in your bank' : `${WAS[st - 1]}. Next: ${STEPS[st]}`, () => { set(x, { st, mv: at, ...(st === 3 && { o: at }) }); moved(); });
     },
     reelpost(x) { if (Store.get(x)) post(x, viewedDay()); },
     reelother() {
@@ -144,6 +145,7 @@ const Reels = app => {
       f => {
         const st = +f.get('st'), p = { t: f.get('t').trim() || r.t, script: f.get('script') }, at = Date.now();
         if (st !== was) Object.assign(p, { st: Math.min(3, st), mv: at, done: st === 4 ? today() : null, ...(st === 3 && { o: at }) });
+        if (st > was) moved();
         else if (r.done) { const d = f.get('done'); Object.assign(p, { done: d && d <= today() ? d : r.done, link: linkOf(f), views: f.get('views') === '' ? null : Math.max(0, Math.round(+f.get('views')) || 0) }); }
         set(x, p);
       }, () => act('Reel deleted', () => Store.del(x)));
