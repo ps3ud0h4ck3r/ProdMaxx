@@ -139,6 +139,17 @@ details summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;al
 .agenda{gap:4px}.agenda section{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.agenda section>div{display:grid;gap:6px}.agenda h3{font-size:22px}.agenda .ev{padding:12px 14px;width:100%;font-size:16px}
 .phase{display:block;height:24px;margin:0 -3px;background:var(--p);color:#22040f;font:700 13px/24px "Schibsted Grotesk",sans-serif;letter-spacing:0;text-transform:none;text-align:center;white-space:nowrap}.phase.a{border-radius:12px 0 0 12px;margin-left:0}.phase.z{border-radius:0 12px 12px 0;margin-right:0}.phase.a.z{border-radius:12px}
 
+/* Reels */
+.c-reel{grid-column:span 4}.c-week{grid-column:span 8}
+.reelname{display:block;flex:none;min-height:44px;padding:4px 0;overflow-wrap:anywhere}.reelname.disp{font:800 28px/1.05 var(--h)}
+.reelrun{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}.reelrun button{display:grid;justify-items:center;gap:6px;font:500 13px var(--m);color:var(--mute)}
+.reelrun i{display:grid;place-items:center;width:100%;max-width:52px;height:52px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);transition:background .3s}.reelrun .y i{background:var(--acc);color:var(--on);box-shadow:none}.reelrun .r i{color:var(--mid);background:color-mix(in srgb,var(--acc) 20%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}.reelrun .n i{opacity:.4}.reelrun .m i{background:var(--lift);box-shadow:none}
+.reelrun .now{color:var(--ink);font-weight:700}.reelrun .now i{outline:2px solid var(--ink);outline-offset:2px}
+.reels{display:grid;gap:14px}.reelcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.reelideas .chip{white-space:normal;flex:0 1 auto;padding-block:8px;line-height:1.25}
+.reelbest{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px;border-radius:16px;background:var(--lift)}.reelbest .grow{flex:1 1 200px}
+a.btn,a.ib{color:inherit;text-decoration:none}
+
 /* Year */
 .head{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin:14px 0 18px}.head h1{font-size:clamp(46px,5vw,64px)}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}.col{display:grid;gap:14px}
@@ -202,7 +213,7 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}dialog form{display:
 .fx-ghost{position:fixed;z-index:30;pointer-events:none;border-radius:11px;padding:4px 14px;display:flex;align-items:center;font-weight:600;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--c) 34%,var(--card));border:1.5px solid var(--c);box-shadow:0 0 30px color-mix(in srgb,var(--c) 60%,transparent)}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
-@media(max-width:1180px){nav a span{display:none}nav a{padding:0 15px}.c-water,.c-sleep,.c-move,.c-habits,.c-sofar,.c-read,.c-plan,.c-list,.c-light,.c-top,.hero,.c-week{grid-column:span 6}.c-week{grid-column:1/-1}}
+@media(max-width:1180px){nav a span{display:none}nav a{padding:0 15px}.c-water,.c-sleep,.c-move,.c-habits,.c-sofar,.c-read,.c-plan,.c-list,.c-light,.c-top,.hero,.c-week{grid-column:span 6}.c-week{grid-column:1/-1}.c-reel{grid-column:span 6}.reelcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
   header{padding-block:12px}.clock{display:none}
   nav{position:fixed;z-index:10;left:50%;bottom:16px;translate:-50%;background:color-mix(in srgb,var(--lift) 92%,transparent);box-shadow:0 10px 34px #0009,inset 0 0 0 1px var(--line);backdrop-filter:blur(14px)}
@@ -210,7 +221,7 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(6px)}dialog form{display:
   main{padding-bottom:190px}#toast{bottom:88px}.fab{display:grid;bottom:166px;right:21px;width:50px;height:50px}.fab.talk{bottom:92px;right:16px;width:60px;height:60px;padding:0}.fab.talk span{display:none}
   .bento{gap:12px}.bento>*{grid-column:1/-1}.c-top,.c-read{grid-column:span 6}.c-top .t{font-size:15px}:is(.c-top,.c-read){padding:16px 14px}:is(.c-top,.c-read) .top{gap:8px}:is(.c-top,.c-read) .top h2{letter-spacing:.06em}:is(.c-top,.c-read) .tile{width:30px;height:30px;border-radius:9px}.lane .ev{font-size:13px;padding:4px;overflow-wrap:break-word}.stage{padding:16px 6px}.stage.tree{padding:16px}.orb:not(.sun) small span{display:none}.c-read .big{font-size:52px}.c-read .end{display:grid;grid-template-columns:44px 44px}
   .o1{order:1}.o2{order:2}.o3{order:3}.o4{order:4}.o5{order:5}.o6{order:6}.o7{order:7}.o8{order:8}.o9{order:9}.o10{order:10}.o11{order:11}
-  .pair,.side{grid-template-columns:minmax(0,1fr)}
+  .pair,.side,.reelcols{grid-template-columns:minmax(0,1fr)}
   .hero .btn.go{width:100%;min-height:50px}.hero h1{font-size:clamp(70px,22vw,92px)}
   .calbar h1{width:100%}.seg button{padding:0 11px}
   .month button{min-height:62px;padding:4px;align-items:center}.num{align-self:center}
