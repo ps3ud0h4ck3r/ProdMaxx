@@ -188,12 +188,14 @@ const Talk = app => {
       } else if (a.do === 'steps') { const g = Store.get(target); if (!g) return; Store.patch(target, { steps: [...g.steps, ...a.items.map(t => ({ id: uid('s'), t, done: false }))] }); r('year', 'Goal steps', g.t, a.items.join(', ')); }
       else if (a.do === 'note') { Store.set(uid('note'), { k: 'note', t: a.title, b: a.text, at, pin: false }); r('notes', 'Note', a.title, a.text.slice(0, 120)); }
       else if (a.do === 'map') { Store.set(uid('map'), { k: 'map', t: a.title, at, n: Object.fromEntries(a.items.map((t, i) => [uid('n'), { t, p: 'root', o: at + i }])) }); r('maps', 'Mind map', a.title, a.items.join(', ')); }
+      else if (a.do === 'reel') { app.reels.idea(a.title, a.text); r('reel', 'Reel idea', a.title, a.text.slice(0, 120)); }
       else if (a.do === 'log') {
         const d = day(a.date), n = a.amount, w = a.date === T ? '' : when(a.date);
         if (a.what === 'water') { const s = app.setup(), ml = Math.min(6000, Math.round(n * { ml: 1, litres: 1000, bottles: s.bottle }[a.unit] || n * s.ml)); D(a.date, { drinks: { [uid('w')]: { ml, at: a.date === T ? app.nowMin() : null } } }); r('drop', 'Water', `${ml} ml`, w); }
         else if (a.what === 'sleep') { D(a.date, { sleep: n }); r('moon', 'Sleep', `${n} hours`, w); }
         else if (a.what === 'steps') { D(a.date, { steps: n }); r('pulse', 'Steps', n.toLocaleString(), w); }
         else if (a.what === 'pages') { D(a.date, { read: (d.read || 0) + n }); r('book', 'Reading', `${n} page${n === 1 ? '' : 's'}`, w); }
+        else if (a.what === 'reel') r('reel', 'Reel posted', app.reels.said(a.title, a.date), w);
         else { D(a.date, { moves: [...(d.moves || []), { t: a.title, m: n }] }); r('pulse', 'Workout', a.title, `${n} min${w ? ', ' + w : ''}`); }
       } else if (target) known(a, type, target, r);
     });

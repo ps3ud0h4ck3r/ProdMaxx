@@ -3,6 +3,7 @@
 A personal planner that runs on your own Cloudflare account, at `prodmaxx.superakash.workers.dev`.
 
 - `app/` is what runs in the browser. `store.js` saves and syncs, `sw.js` makes it open offline.
+- `app/reels.js` is the daily reel: its steps, the bank of finished reels, and its page at `#reels`.
 - `src/` is the Worker. It serves the app and the `/api/items` address that reads and writes the D1 database.
 - `shared/` is used by both. `app/pace.js` is a link to `shared/pace.js`.
 - `migrations/` is the database layout.
