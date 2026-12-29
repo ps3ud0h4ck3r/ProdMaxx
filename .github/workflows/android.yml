@@ -4,7 +4,7 @@ on:
   push:
     paths: ['android/**', '.github/workflows/android.yml']
 permissions:
-  contents: read
+  contents: write # to keep the build in a draft release, which only the owner can see
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -15,8 +15,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: ./gradlew --no-daemon lintRelease assembleRelease
         working-directory: android
-      - uses: actions/upload-artifact@v7
-        with: { name: unsigned-apk, path: android/app/build/outputs/apk/release/*.apk, if-no-files-found: error }
+      - run: |
+          gh release list --json tagName,isDraft --jq '.[] | select(.isDraft and .tagName == "android-unsigned") | .tagName' | xargs -r -n1 gh release delete --yes
+          gh release create android-unsigned --draft --title android-unsigned --notes "Built from $GITHUB_SHA" android/app/build/outputs/apk/release/app-release-unsigned.apk
+        env: { GH_TOKEN: '${{ github.token }}' }
   # Temporary: look at the app on an emulator.
   look:
     runs-on: ubuntu-24.04
@@ -35,6 +37,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: bash android/look.sh
-      - uses: actions/upload-artifact@v7
+      - run: |
+          gh release list --json tagName,isDraft --jq '.[] | select(.isDraft and .tagName == "android-look") | .tagName' | xargs -r -n1 gh release delete --yes
+          gh release create android-look --draft --title android-look --notes "Built from $GITHUB_SHA" look/*
         if: always()
-        with: { name: look, path: look/ }
+        env: { GH_TOKEN: '${{ github.token }}' }
