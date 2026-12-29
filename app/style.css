@@ -105,7 +105,9 @@ details summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;al
 .legend b{font:600 13px var(--m);letter-spacing:.1em}.legend strong{font:800 27px/1 var(--h);grid-row:span 2}.legend strong small{font-size:13px}.legend .mono{grid-column:1/3}
 .glass{width:104px;flex:none;overflow:visible}.level{transition:transform .8s var(--spring)}
 .drops{display:flex;flex-wrap:wrap;gap:5px}.drops i{width:12px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 42% 42%;background:var(--line);transition:background .3s,transform .4s var(--spring)}.drops i.y{background:var(--acc)}
-.c-water .row{flex-wrap:wrap}
+.c-water .row{flex-wrap:wrap}.c-water .btn{padding:0 15px}.wsay{font-weight:600}.wsay.low{color:var(--mid)}
+.wline{position:relative;height:74px}.wline svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.wline svg path{fill:none;vector-effect:non-scaling-stroke}.wline svg path[opacity]{fill:var(--acc)}
+.wline button{position:absolute;width:32px;height:32px;margin:-16px;display:grid;place-items:center}.wline button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card)}.wax{gap:6px;font-size:11px}
 .dial{width:47%;max-width:180px;flex:none;overflow:visible}.dial .hit{fill:transparent;cursor:grab;touch-action:none}.dial .spin{transform-origin:60px 60px;transition:transform .8s var(--out)}.drag .arc,.drag .spin{transition:none}
 .week{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:9px;height:96px}
 .week button{display:grid;grid-template-rows:1fr auto;gap:5px;text-align:center;font:500 13px var(--m);color:var(--mute)}

@@ -11,9 +11,13 @@ import store from '../app/store.js';
 import ear from '../app/ear.js';
 import talk from '../app/talk.js';
 import reels from '../app/reels.js';
+import nudge from '../app/nudge.js';
+import pace from '../app/pace.js';
+import water from '../app/water.js';
 import sw from '../app/sw.js';
 import licenses from '../app/fonts/LICENSES.txt';
 import icon from '../app/icon.png';
+import badge from '../app/badge.png';
 import big from '../app/fonts/big-shoulders-display-latin.woff2';
 import bigExt from '../app/fonts/big-shoulders-display-latin-ext.woff2';
 import mono from '../app/fonts/jetbrains-mono-latin.woff2';
@@ -32,7 +36,7 @@ export function files(version) {
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
   fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
-  const scripts = { app, book, device, ear, logic, motion, reels, store, talk };
+  const scripts = { app, book, device, ear, logic, motion, nudge, pace: pace.replace(/^export /gm, ''), reels, store, talk, water };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {
     id: '/', name: 'ProdMaxx', short_name: 'ProdMaxx', start_url: '/', scope: '/', display: 'standalone', background_color: '#060403', theme_color: '#060403',
@@ -45,6 +49,8 @@ export function files(version) {
     '/sw.js': { type: JS, body: sw.replace('%VERSION%', version).replace('%FILES%', JSON.stringify(keep)) },
     '/manifest.webmanifest': { type: 'application/manifest+json', body: JSON.stringify(manifest) },
     '/.well-known/assetlinks.json': { type: 'application/json', body: JSON.stringify(APP) },
+    '/icon.png': { type: 'image/png', body: icon },
+    '/badge.png': { type: 'image/png', body: badge },
     '/fonts/LICENSES.txt': { type: 'text/plain; charset=utf-8', body: licenses },
   };
   for (const n in scripts) made[`/${n}.js`] = { type: JS, body: scripts[n] };
