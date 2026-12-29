@@ -11,8 +11,8 @@
 .wk-facts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}.wk-facts div{display:grid;gap:2px}.wk-facts b{font:800 30px/1 var(--h);font-variant-numeric:tabular-nums}
 .wk-go{min-height:60px;font-size:19px;border-radius:30px}.btn.wk-go.end-it{background:var(--ink);color:var(--bg);box-shadow:none}.wk-go:disabled{opacity:.6}
 .wk-x,.wk-me{position:absolute;z-index:2;box-shadow:0 4px 18px #0006,inset 0 0 0 1px var(--line)}.wk-x{left:14px;top:max(14px,env(safe-area-inset-top))}.wk-me{right:14px;top:max(14px,env(safe-area-inset-top))}
-.wk .leaflet-container{font:inherit;background:var(--lift)}
-.wk .leaflet-control-attribution{background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--ink);font-size:12px;padding:2px 8px}.wk .leaflet-control-attribution a{color:inherit;text-decoration:underline}
+.wk .wk-map.leaflet-container{font:inherit;background:var(--lift)}
+.wk .wk-map .leaflet-control-attribution{background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--ink);font-size:12px;padding:2px 8px}.wk .wk-map .leaflet-control-attribution a{color:inherit;text-decoration:underline}
 :root:not([data-look=paper],[data-look=sky]) .wk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(1.05) contrast(.85) saturate(.6)}
 .wk-line{stroke:var(--acc)}
 .wk-pin{border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--bg)}.wk-pin.me{background:var(--acc);box-shadow:0 0 0 3px #fff,0 0 0 12px color-mix(in srgb,var(--acc) 30%,transparent)}.wk-pin.z{background:var(--acc)}

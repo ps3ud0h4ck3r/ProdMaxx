@@ -132,7 +132,7 @@ const WalkScreen = (() => {
       if (gone) return;
       const x = map(el.querySelector('.wk-map')); m = x.m; x.line.setLatLngs(segs);
       const a = segs[0]?.[0], z = segs.at(-1)?.at(-1);
-      if (a) { x.pin(a, 'a', 'Start'); x.pin(z, 'z', 'End'); m.fitBounds(L.latLngBounds(segs.flat()), { padding: [50, 50], maxZoom: 17 }); }
+      if (a) { if (WalkMath.far(a, z) < 60) x.pin(a, 'a', 'Start and end'); else { x.pin(a, 'a', 'Start'); x.pin(z, 'z', 'End'); } m.fitBounds(L.latLngBounds(segs.flat()), { padding: [50, 50], maxZoom: 17 }); }
     }, () => { el.querySelector('.wk-map').innerHTML = '<p class="mute">The map could not load. Check your connection.</p>'; });
     return () => { gone = true; m?.remove(); el.innerHTML = ''; };
   }

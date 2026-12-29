@@ -32,6 +32,12 @@ A new file in `migrations/` has to be applied before the code that needs it goes
 
 `npm install`, put `PASSWORD=some-long-password` in a file named `.dev.vars`, then `npm run dev` for a local copy with its own database, and `npm test` for the tests. Talking in the local copy uses the real models, so it needs `npx wrangler login` first. The tests use a stand-in.
 
+## Walks
+
+`app/walk.js` measures a walk, draws the walk card and holds the map screen. Each finished walk is one item, `walk-<start time>`, in the private database. The map comes from OpenStreetMap's free public server, which is fine for one person's use and needs no key. It must keep showing the OpenStreetMap credit, and maps must not be downloaded ahead.
+
+A browser stops following a walk when the phone locks. The Android app doesn't: it shows the same map screen from files packed into the app, follows the walk with `WalkService`, and hands the finished walk to the planner in the part of the address after `#`, which is never sent to a server. `WalkTrack.java` and `WalkMath` in `walk.js` must follow the same rules, and `npm test` compares them.
+
 ## Android app
 
-The app shows the live site, so a change to the site needs no new app. A new app is only needed when something in `android/` changes. Then raise `versionCode`, let the "Android app" workflow build the unsigned APK, and sign it with the ProdMaxx key using `apksigner`. The key is not in this repository. `src/files.js` holds its fingerprint, and the app shows an address bar if the two don't match.
+The app shows the live site, so a change to the site needs no new app. A new app is only needed when something in `android/` changes, or when the walk screen changes and the app should show it. Then raise `versionCode`, let the "Android app" workflow build the unsigned APK, and sign it with the ProdMaxx key using `apksigner`. The key is not in this repository. `src/files.js` holds its fingerprint, and the app shows an address bar if the two don't match.
