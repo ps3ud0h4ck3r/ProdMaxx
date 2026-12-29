@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fourKept, fourMark, fourPlan, fourRun } from '../shared/four.js';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
 import { four } from '../src/nudges/four.js';
 
 const before = (k, n) => new Date(Date.parse(k) - n * 864e5).toISOString().slice(0, 10);
@@ -54,4 +56,15 @@ test('it stays quiet when it should', async () => {
   assert.equal(await due(1230, { day: { light: true } }), null); assert.equal(await due(1230, { day: { shut: 1 } }), null);
   assert.equal(await due(1230, { date: '2026-12-31' }), null);
   assert.equal(await due(1230, { m: 1000, words: 60000 }), null); // the book is written
+});
+test('its questions work on the real database layout', async () => {
+  const db = new DatabaseSync(':memory:'); db.exec(readFileSync('migrations/0001_items.sql', 'utf8'));
+  const put = (id, v, rev) => db.prepare('INSERT INTO items (owner, id, v, rev) VALUES (?, ?, ?, ?)').run('me', id, v && JSON.stringify(v), rev);
+  put('day-2027-01-02', { k: 'day', wrote: { 'book-1': 40000, other: 9 } }, 1); put('day-2027-01-03', { k: 'day', wrote: { 'book-1': 19900 } }, 2); put('day-2027-01-04', { k: 'day' }, 3); put('day-2027-01-01', null, 4);
+  put('walk-a', { k: 'walk', d: '2027-01-05', m: 1500 }, 5);
+  const rows = async (sql, ...v) => db.prepare(sql.replace(/\?(\d)/g, ':p$1')).all(Object.fromEntries(['me', ...v].map((x, i) => [':p' + (i + 1), x])));
+  const ask = () => four.due({ date: '2027-01-05', now: 1230, settings: {}, sent: [], get: async () => null, all: async () => [book], rows });
+  assert.equal((await ask()).body, '100 words are enough to make today count.');
+  put('day-2027-01-05', { k: 'day', wrote: { 'book-1': 100 } }, 6);
+  assert.equal(await ask(), null); // 60,000 of 60,000 words
 });

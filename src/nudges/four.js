@@ -25,6 +25,6 @@ export const four = {
 async function writes(b, date, rows) {
   const last = new Date(Date.parse(b.due) - (b.rev || 0) * 864e5).toISOString().slice(0, 10);
   if (date < b.from || date > last || (b.days?.length && !b.days.includes(new Date(date).getUTCDay()))) return false;
-  const [w] = await rows("SELECT SUM(j.value) AS n FROM items, json_each(items.v, '$.wrote') j WHERE owner = ?1 AND id LIKE 'day-%' AND v IS NOT NULL AND j.key = ?2", b.id);
+  const [w] = await rows("SELECT SUM(j.value) AS n FROM items, json_each(items.v, '$.wrote') j WHERE items.owner = ?1 AND items.id LIKE 'day-%' AND items.v IS NOT NULL AND j.key = ?2", b.id);
   return (b.have || 0) + (w?.n || 0) < b.goal;
 }
