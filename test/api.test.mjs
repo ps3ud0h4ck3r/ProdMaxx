@@ -119,6 +119,14 @@ test('every file the page and the offline app ask for exists', async () => {
   for (const f of wanted.filter(f => f.includes('?v='))) assert.ok(kept.includes(f), f + ' is not kept for offline');
 });
 
+test('Android can check the app without signing in', async () => {
+  const r = await fetch(me + '/.well-known/assetlinks.json', { redirect: 'manual' });
+  assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'application/json');
+  const [{ target }] = await r.json(), gradle = readFileSync('android/app/build.gradle', 'utf8');
+  assert.ok(gradle.includes(`applicationId '${target.package_name}'`));
+  assert.match(target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
+
 test('guessing is cut off', async () => {
   const seen = []; for (let i = 0; i < 12; i++) seen.push((await signIn('guess')).status);
   assert.equal(seen.at(-1), 429);

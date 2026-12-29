@@ -1,0 +1,6 @@
+<resources>
+    <color name="ground">#060403</color>
+    <color name="brand">#FF4D00</color>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://prodmaxx.superakash.workers.dev\"}}]</string>
+    <style name="Launch" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
