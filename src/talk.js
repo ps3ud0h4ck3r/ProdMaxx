@@ -51,7 +51,7 @@ Every action has "do" and only the fields that matter for it:
 - "note": a thought or some information to keep. title, text.
 - "map": a mind map, only if they ask for one. title, items (its ideas).
 - "reel": an idea for a reel or short video they want to make. title (what it is about), text (the script or details, only if they said any).
-- "log": something they already did. what (${LOGS.join(', ')}), amount (glasses, hours, steps, pages or minutes), title (kind of workout, or what the reel they posted is about), date. A reel they posted is what "reel" and needs no amount.
+- "log": something they already did. what (${LOGS.join(', ')}), amount (hours, steps, pages or minutes; for water the number they said), unit (only for water: "glasses", "bottles", "ml" or "litres"), title (kind of workout, or what the reel they posted is about), date. A reel they posted is what "reel" and needs no amount.
 - "done": they finished something in the planner. ref, date.
 - "change": move or rename something in the planner. ref, and the new title, date, time, minutes or days. For a repeating plan: on (the date of the one they mean), all (true if they mean every one).
 - "remove": take something out of the planner. ref. For a repeating plan: on, all.
@@ -72,7 +72,7 @@ const EXAMPLE = [
     { do: 'task', title: 'Buy milk' },
     { do: 'goal', title: 'Run a 10k', area: 'Body', items: ['Buy shoes', 'Find a plan'] },
     { do: 'plan', title: 'Gym', time: '07:00', category: 'health', repeat: 'week', days: ['Monday', 'Thursday'] },
-    { do: 'log', what: 'water', amount: 2 },
+    { do: 'log', what: 'water', amount: 2, unit: 'glasses' },
     { do: 'done', ref: 't90' },
   ] }),
 ];
@@ -81,7 +81,7 @@ const str = { type: 'string' }, num = { type: 'number' }, bool = { type: 'boolea
 const SCHEMA = { type: 'object', required: ['actions'], properties: { actions: { type: 'array', items: { type: 'object', required: ['do'], properties: {
   do: { type: 'string', enum: ['task', 'plan', 'habit', 'goal', 'steps', 'note', 'map', 'reel', 'log', 'done', 'change', 'remove'] },
   title: str, date: str, deadline: str, time: str, minutes: num, end_date: str, category: str, repeat: str, every: num, days: list, until: str,
-  important: bool, top: bool, area: str, year: num, items: list, text: str, what: str, amount: num, ref: str, on: str, all: bool,
+  important: bool, top: bool, area: str, year: num, items: list, text: str, what: str, amount: num, unit: str, ref: str, on: str, all: bool,
 } } } } };
 
 const calendar = t => Array.from({ length: 15 }, (_, i) => `${name(plus(t, i))} ${plus(t, i)}${i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : ''}`).join('\n');
@@ -145,10 +145,14 @@ export function tidy(list, today, refs) {
       map: () => title && { title: title.slice(0, 60), items: items.map(x => x.slice(0, 60)) },
       reel: () => title && { title, text: typeof a.text === 'string' ? a.text.trim().slice(0, 8000) : '' },
       log() {
-        const what = one(a.what, LOGS), amount = Number(a.amount), top = { water: 30, sleep: 16, steps: 200000, pages: 2000, workout: 1000 }[what], d = date(a.date) || today;
+        const what = one(a.what, LOGS), amount = Number(a.amount), top = { sleep: 16, steps: 200000, pages: 2000, workout: 1000 }[what], d = date(a.date) || today;
         if (!what || d > today) return null;
         if (what === 'reel') return { what, title, date: d };
         if (what === 'workout') return { what, amount: whole(amount, 1, top) || 30, title: title.slice(0, 60) || 'Workout', date: d };
+        if (what === 'water') {
+          const unit = one(a.unit, ['glasses', 'bottles', 'ml', 'litres']) || (amount >= 50 ? 'ml' : 'glasses');
+          return amount > 0 && amount <= { glasses: 30, bottles: 12, ml: 6000, litres: 6 }[unit] && { what, amount: Math.round(amount * 100) / 100, unit, date: d };
+        }
         return amount > 0 && amount <= top && { what, amount: what === 'sleep' ? Math.round(amount * 4) / 4 : Math.round(amount) || 1, date: d };
       },
       done: () => ref && kind !== 'g' && { ref, date: date(a.date) <= today && date(a.date) || today },

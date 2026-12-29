@@ -24,7 +24,7 @@ const AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth
 const LIGHT = ['Drink a glass of water', 'Step outside for five minutes', 'Tidy one small thing'];
 const IDEAS = ['Move for 30 minutes', 'Read 10 pages', 'No phone in bed', 'Plan tomorrow'];
 const MOVES = ['Walk', 'Run', 'Gym', 'Yoga', 'Cycle', 'Sport'];
-const DEF = { name: '', look: 'ember', water: 8, ml: 250, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, km: 5, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3 };
+const DEF = { name: '', look: 'ember', ...POUR, sleep: 8, moves: 4, steps: 8000, pages: 10, h24: false, first: 1, km: 5, cats: {}, book: '', reelFrom: '2027-01-01', reelBank: 3 };
 
 const today = () => key(new Date());
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -36,6 +36,10 @@ const S = p => Store.patch('settings', { k: 'settings', ...p });
 const day = k => Store.get('day-' + k) || {};
 const D = (k, p, wait) => Store.patch('day-' + k, { k: 'day', ...p }, wait);
 const cat = id => { const c = CATS.find(c => c[0] === id) || CATS[4]; return { id: c[0], name: setup().cats[c[0]] || c[1], c: c[2] }; };
+const metres = k => Store.all('walk').reduce((n, w) => w.d === k ? n + (w.m || 0) : n, 0);
+const watered = k => ({ ...day(k), km: metres(k) / 1000 }); // a long walk raises the water goal
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const nudge = Nudge({ toast: m => toast(m), draw: () => draw() });
 const time = m => fmtTime(m, setup().h24);
 const viewed = () => ui.day || today();
 
@@ -49,7 +53,7 @@ function progress(k) {
   if (d.light) { const n = LIGHT.filter((_, i) => d.lt?.[i]).length; return { light: true, score: Math.round(n / 3 * 100) }; }
   const pl = plansOn(k), tp = topOn(k), hb = habitsOn(k);
   const plans = [pl.filter(e => d.ev?.[e.id]).length + tp.filter(t => t.done).length, pl.length + tp.length];
-  const habits = [hb.filter(h => d.hab?.[h.id]).length, hb.length], water = [d.water || 0, s.water], reel = reels.part(k);
+  const habits = [hb.filter(h => d.hab?.[h.id]).length, hb.length], water = [drunk(d, s), goalOf(watered(k), s)], reel = reels.part(k);
   const parts = [plans, water, habits, reel, walks.part(k)].filter(p => p?.[1]).map(p => Math.min(1, p[0] / p[1]));
   return { plans, water, habits, reel, score: Math.round(parts.reduce((a, b) => a + b, 0) / (parts.length || 1) * 100) };
 }
@@ -118,11 +122,10 @@ function viewToday() {
     : `<p class="empty">Pick one to start, or write your own.</p><div class="row wrap">${IDEAS.map(x => `<button class="chip" ${A('hbidea', x)}>${ic('plus')}${x}</button>`).join('')}</div>`) + `<div class="end">${adder('q-hab', 'New habit', 'habit')}</div>`, 'c-habits o6');
 
   const pc = v => v[1] ? Math.min(100, Math.round(v[0] / v[1] * 100)) : 0;
-  const rings = p.light ? [['Small things', [LIGHT.filter((_, i) => d.lt?.[i]).length, 3], 'var(--acc)', 'done']] : [['Plans', p.plans, 'var(--acc)', 'done'], ['Water', p.water, 'var(--mid)', 'glasses'], ['Habits', p.habits, 'var(--acc2)', 'done'], ...(p.reel ? [['Reel', p.reel, 'var(--ink)', 'posted']] : [])], gap = Math.min(15, 48 / rings.length);
-  const sofar = card('spiral', 'The day so far', '', `<div class="row" style="gap:16px;flex:1"><svg style="width:min(38%,150px);flex:none;overflow:visible" viewBox="0 0 120 120" aria-hidden="true">${rings.map(([, v, c], i) => arc(53 - i * gap, gap - 4, pc(v) / 100, c)).join('')}</svg><div class="legend">${rings.map(([n, v, c, u]) => `<div><i class="dot" style="--c:${c}"></i><b>${n.toUpperCase()}</b><strong><span data-n="${pc(v)}">${pc(v)}</span><small>%</small></strong><span class="mono">${v[0]} of ${v[1]} ${u}</span></div>`).join('')}</div></div>`, 'c-sofar o2');
+  const rings = p.light ? [['Small things', [LIGHT.filter((_, i) => d.lt?.[i]).length, 3], 'var(--acc)', 'done']] : [['Plans', p.plans, 'var(--acc)', 'done'], ['Water', p.water, 'var(--mid)', 'L'], ['Habits', p.habits, 'var(--acc2)', 'done'], ...(p.reel ? [['Reel', p.reel, 'var(--ink)', 'posted']] : [])], gap = Math.min(15, 48 / rings.length);
+  const sofar = card('spiral', 'The day so far', '', `<div class="row" style="gap:16px;flex:1"><svg style="width:min(38%,150px);flex:none;overflow:visible" viewBox="0 0 120 120" aria-hidden="true">${rings.map(([, v, c], i) => arc(53 - i * gap, gap - 4, pc(v) / 100, c)).join('')}</svg><div class="legend">${rings.map(([n, v, c, u]) => `<div><i class="dot" style="--c:${c}"></i><b>${n.toUpperCase()}</b><strong><span data-n="${pc(v)}">${pc(v)}</span><small>%</small></strong><span class="mono">${u === 'L' ? `${litres(v[0])} of ${litres(v[1])}` : `${v[0]} of ${v[1]}`} ${u}</span></div>`).join('')}</div></div>`, 'c-sofar o2');
 
-  const w = d.water || 0, fill = 122 * (1 - Math.min(1, w / s.water));
-  const water = card('drop', 'Water', '', `<div class="row" style="gap:14px"><svg class="glass" id="glass" viewBox="0 0 104 132" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--mid)"/><stop offset="1" stop-color="var(--acc)"/></linearGradient><clipPath id="gc"><path d="M7 5h90l-8 113q-1 9-10 9H25q-9 0-10-9z"/></clipPath></defs><g clip-path="url(#gc)"><rect width="104" height="132" fill="var(--bg)" opacity=".55"/><g class="level" style="transform:translateY(${fill}px)"><path class="sway" d="M-60 12q19-7 38 0t38 0 38 0 38 0 38 0 38 0V150H-60z" fill="url(#wg)"/></g><rect x="19" y="16" width="7" height="88" rx="3.5" fill="#fff" opacity=".3"/></g><path d="M7 5h90l-8 113q-1 9-10 9H25q-9 0-10-9z" fill="none" stroke="var(--mute)" stroke-width="2" opacity=".7"/><path class="drop" d="M52 0q9 12 9 18a9 9 0 0 1-18 0q0-6 9-18z" fill="var(--mid)" opacity="0"/></svg><p class="big" id="wn" data-n="${w}">${w}</p><p class="mono">of ${s.water} glasses<br>${+(w * s.ml / 1000).toFixed(2)} of ${+(s.water * s.ml / 1000).toFixed(2)} L</p></div><div class="drops" aria-hidden="true">${Array.from({ length: Math.min(20, Math.max(s.water, w)) }, (_, i) => `<i class="${i < w ? 'y' : ''}"></i>`).join('')}</div><p>${w >= s.water ? 'Goal reached' : `${s.water - w} to go`}</p><div class="row end"><button class="ib fill" aria-label="One glass less" ${A('water', -1)}>${ic('minus')}</button><button class="ib go" aria-label="One glass more" ${A('water', 1)}>${ic('plus')}</button><button class="btn" aria-label="Add a bottle, two glasses" ${A('water', 2)}>Bottle</button></div>`, 'c-water o7');
+  const water = drinks.card(k);
 
   const sl = d.sleep, S7 = wk.map(x => day(x).sleep || 0), sn = S7.filter(Boolean), DA = C(50) * .75;
   const dial = (v, col, cls = '') => `<circle cx="60" cy="60" r="50" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" class="arc ${cls}" stroke-dasharray="${DA} ${C(50)}" stroke-dashoffset="${DA * (1 - v)}" transform="rotate(135 60 60)"/>`;
@@ -238,11 +241,13 @@ function viewMaps() {
 
 /* ---------- Setup ---------- */
 function viewSetup() {
-  const s = setup(), num = (id, l, min, max, step = 1) => `<label class="f">${l}<input id="s-${id}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" data-s="${id}" value="${s[id]}"></label>`;
+  const s = setup(), num = (id, l, min, max, step = 1) => `<label class="f">${l}<input id="s-${id}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" data-s="${id}" value="${s[id]}"></label>`, clockIn = (id, l) => `<label class="f">${l}<input id="s-${id}" type="time" data-s="${id}" value="${esc(s[id])}"></label>`;
   return `<div class="head"><h1>Setup</h1></div><div class="two">
   ${card('edit', 'You', '', `<label class="f">Your name<input id="s-name" maxlength="40" data-s="name" value="${esc(s.name)}"></label><div class="fields"><label class="f">Clock<select id="s-h24" data-s="h24"><option value="" ${s.h24 ? '' : 'selected'}>1:30pm</option><option value="1" ${s.h24 ? 'selected' : ''}>13:30</option></select></label><label class="f">Week starts on<select id="s-first" data-s="first"><option value="1" ${s.first ? 'selected' : ''}>Monday</option><option value="0" ${s.first ? '' : 'selected'}>Sunday</option></select></label></div>`)}
   ${card('palette', 'Colors', '', `<p class="mute">One tap changes the whole planner.</p><div class="sw">${swatches()}</div>`)}
-  ${card('year', 'Daily goals', '', `<div class="fields">${num('water', 'Glasses of water', 1, 30)}${num('ml', 'Glass size in ml', 50, 2000, 10)}${num('sleep', 'Hours of sleep', 1, 14, .5)}${num('steps', 'Steps', 0, 100000, 500)}${num('pages', 'Pages to read', 1, 500)}${num('moves', 'Workouts a week', 1, 21)}${num('km', 'Kilometres to walk', .5, 60, .5)}</div>`)}
+  ${card('year', 'Daily goals', '', `<div class="fields">${num('sleep', 'Hours of sleep', 1, 14, .5)}${num('steps', 'Steps', 0, 100000, 500)}${num('pages', 'Pages to read', 1, 500)}${num('moves', 'Workouts a week', 1, 21)}${num('km', 'Kilometres to walk', .5, 60, .5)}</div>`)}
+  ${card('drop', 'Water', '', `<div class="fields">${num('waterL', 'Litres a day', .5, 6, .25)}${num('ml', 'Glass, ml', 50, 2000, 10)}${num('bottle', 'Bottle, ml', 50, 3000, 10)}${clockIn('up', 'Usually awake from')}${clockIn('down', 'Usually in bed by')}</div><p class="mute">The pace runs from waking up until an hour and a half before bed. Logging your exact wake-up time moves that day’s start.</p>`)}
+  ${card('clock', 'Nudges', { on: 'on for this device', blocked: 'blocked' }[nudge.state] || 'off', `<p>Notifications that come only when something is still left to do.</p>${{ no: '<p class="mute">This browser cannot show notifications. On an iPhone, add ProdMaxx to the Home Screen first.</p>', blocked: '<p class="mute">Notifications are blocked. Allow them for ProdMaxx in your phone or browser settings, then come back.</p>', off: `<div class="row"><button class="btn go" ${A('nudgeon')}>${nudge.busy ? 'Turning on' : 'Turn on for this device'}</button></div>`, on: `<div class="row wrap"><button class="btn" ${A('nudgetest')}>Send a test</button><button class="btn" ${A('nudgeoff')}>Turn off here</button></div>` }[nudge.state]}${nudge.topics.map(t => `<label class="check"><input type="checkbox" id="s-n-${esc(t.id)}" data-n="${esc(t.id)}" ${s.nudges?.[t.id] === false ? '' : 'checked'}><span>${esc(t.name)}<br><small class="mute">${esc(t.about)}</small></span></label>`).join('')}`)}
   ${card('list', 'Calendar categories', '', `<div class="fields">${CATS.map(c => `<label class="f"><span class="row mute"><i class="dot" style="--c:${c[2]}"></i>${c[1]}</span><input id="s-cat-${c[0]}" maxlength="24" data-cat="${c[0]}" value="${esc(cat(c[0]).name)}"></label>`).join('')}</div>`)}
   ${card('calendar', 'Bring in your calendar', '', `<p>Export a calendar file (.ics) from Google, Apple or Outlook and choose it here. Choosing a newer export later updates the same events.</p><label class="f">Calendar file<input id="ics" type="file" accept=".ics,text/calendar"></label><p class="mute">This copies events in. It does not stay linked to the other calendar.</p>`)}
   ${card('cycle', 'Cycle tracking', cyc.on ? 'on' : 'off', `<p>Shows your phase on Today and on the calendar. It stays in this browser only, so it does not sync or go into backups.</p><div class="row wrap"><button class="btn ${cyc.on ? '' : 'go'}" ${A('ctoggle')}>${cyc.on ? 'Turn off' : 'Turn on'}</button>${cyc.on && cyc.starts.length ? `<button class="btn" ${A('cclear')}>Erase its history</button>` : ''}</div>${cyc.on ? `<div class="fields"><label class="f">Usual cycle, days<input id="s-clen" type="number" min="20" max="45" data-y="len" value="${cyc.len}"></label><label class="f">Usual period, days<input id="s-cday" type="number" min="1" max="10" data-y="days" value="${cyc.days}"></label></div>` : ''}`)}
@@ -288,6 +293,8 @@ function paint() {
   const a = $('#links [aria-current]'), pill = $('#pill'); pill.style.width = a.offsetWidth + 'px'; pill.style.transform = `translateX(${a.offsetLeft + 5}px)`;
   $('#looks').hidden = !ui.looks; if (ui.looks) put($('#looks'), swatches());
   if (!Store.shown) return;
+  // Nudges follow the clock where the person is.
+  if (st === 'live' && nudge.state === 'on' && setup().tz !== zone()) S({ tz: zone() });
   const sig = ui.view + '|' + (ui.view === 'calendar' ? mode() + (mode() === 'month' ? ui.cur.slice(0, 7) : ui.cur) : ui.view === 'today' ? viewed() : ui.view === 'maps' ? (ui.map || '') + (ui.idea || '') : '');
   put($('#app'), (st === 'late' ? '<p class="note" id="offline">You’re offline. Changes are kept on this device and sent when it connects.</p>' : st === 'signin' ? `<p class="note row wrap" id="offline"><span class="grow">Sign in again to save. Your changes are kept on this device until then.</span><button class="btn go" ${A('signin')}>Sign in</button></p>` : '') + `<div id="v-${ui.view}">${VIEWS[ui.view]()}</div>`);
   const newView = drawn?.split('|')[0] !== ui.view, g = $('#grid');
@@ -413,7 +420,7 @@ const DO = {
   hbidea(x) { FORMS.habit(x); },
   hbedit(x) { const h = Store.get(x); form('Edit habit', F('t', 'Habit', h.t, 'text', 'required maxlength="200"') + `<p class="mute">Which days? Leave all off for every day.</p>${dowPick(h.days)}<button type="button" class="btn" ${A('hbstop', x)}>Stop from today, keep its history</button>`, f => Store.patch(x, { t: f.get('t').trim() || h.t, days: f.getAll('dow').map(Number) }), () => act('Habit deleted', () => Store.del(x))); },
   hbstop(x) { dlg.close(); act('Habit stopped', () => Store.patch(x, { end: today() })); },
-  water(x) { const k = viewed(), w = Math.max(0, (day(k).water || 0) + +x); D(k, { water: w }); after(() => { FX.pop($('#wn')); if (x > 0) FX.drop($('#glass'), 108 * (1 - Math.min(1, w / setup().water))); }); },
+  nudgeon() { S({ tz: zone() }); nudge.on(); }, nudgeoff() { nudge.off(); }, nudgetest() { nudge.test(); },
   sleep(x) { const k = viewed(), v = day(k).sleep; D(k, { sleep: v == null ? setup().sleep : Math.min(16, Math.max(0, v + +x)) }); },
   times() { const k = viewed(), d = day(k); form('Last night', `<div class="fields">${F('bed', 'Fell asleep', d.bed || '23:00', 'time', 'required')}${F('wake', 'Woke up', d.wake || '07:00', 'time', 'required')}</div>`, f => { let m = mh(f.get('wake')) - mh(f.get('bed')); if (m <= 0) m += 1440; D(k, { bed: f.get('bed'), wake: f.get('wake'), sleep: m / 60 }); }, d.sleep != null && (() => act('Sleep cleared', () => D(k, { sleep: null, bed: null, wake: null })))); },
   move(x) { const k = viewed(); act(`${x} logged, 30 min`, () => D(k, { moves: [...(day(k).moves || []), { t: x, m: 30 }] })); },
@@ -505,10 +512,11 @@ document.addEventListener('change', async e => {
   const i = e.target, d = i.dataset;
   if (dlg.contains(i)) return syncForm();
   if (d.y) { const v = Math.min(+i.max, Math.max(+i.min, Math.round(+i.value) || cyc[d.y])); i.value = v; saveCyc({ [d.y]: v }); draw(); }
+  else if (d.n) S({ nudges: { [d.n]: i.checked } });
   else if (d.cat) S({ cats: { [d.cat]: i.value.trim() } });
   else if (d.s) {
     let v = i.value.trim();
-    if (d.s === 'h24') v = !!v; else if (d.s === 'first') v = +v;
+    if (d.s === 'h24') v = !!v; else if (i.type === 'time') i.value = v ||= DEF[d.s]; else if (d.s === 'first') v = +v;
     else if (i.type === 'number') { v = Math.min(+i.max, Math.max(+i.min, +v || DEF[d.s])); i.value = v; }
     S({ [d.s]: v });
   }
@@ -539,13 +547,16 @@ setInterval(draw, 30000);
 
 Store.events({ change: draw, fail: c => toast(c === 'too_big' ? 'That is too long to save. Make it shorter and try again.' : c === 'retrying' ? 'Still trying to save. Your changes are kept on this device.' : 'That change could not be saved.') });
 $('#palette').innerHTML = ic('palette'); $('#fab').innerHTML = ic('plus'); $('#talkfab').innerHTML = ic('mic') + '<span>Talk</span>';
+const drinks = Water({ Store, ic, A, card, setup, day: watered, D, act, form, F, FX, after, time, today, nowMin, viewed, uid, nudge });
+Object.assign(DO, drinks.actions);
 const reels = Reels({ Store, ICON, FX, esc, ic, uid, today, nowMin, viewed, setup, day, A, tick, card, adder, form, F, Sel, act, toast, flyTo, after, editEvent });
 Object.assign(DO, reels.DO); Object.assign(FORMS, reels.FORMS);
-const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep, reels });
+const talk = Talk({ Store, esc, ic, uid, toast, draw, today, time, cat, day, D, setStep, setup, nowMin, reels });
 if (mic) {
   mic.onFinal = text => { const i = document.getElementById(listening); if (!i) return; i.value = (i.value ? i.value.trimEnd() + ' ' : '') + text.trim(); i.dispatchEvent(new Event('input', { bubbles: true })); };
   mic.onStop = () => { listening = null; draw(); };
 }
-route(); Store.open(); document.fonts?.ready.then(draw);
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'saved') Store.read(); });
+route(); Store.open(); nudge.start(); document.fonts?.ready.then(draw);
 navigator.serviceWorker?.register('/sw.js').catch(() => {});
 }
