@@ -40,7 +40,7 @@ public final class WalkActivity extends Activity implements LocationListener {
     private static final String SITE = "https://prodmaxx.superakash.workers.dev/", INSIDE = SITE + "in-app/";
 
     private WebView web;
-    private double[] here;
+    private volatile double[] here;
     private boolean asked, startAfterAsking;
 
     @Override protected void onCreate(Bundle saved) {
@@ -153,7 +153,8 @@ public final class WalkActivity extends Activity implements LocationListener {
         if (!may(ACCESS_FINE_LOCATION)) return "ProdMaxx needs your precise location to measure a walk. Press Start and allow it.";
         if (!m.isProviderEnabled(LocationManager.GPS_PROVIDER)) return "Location is switched off on this phone. Turn it on to measure your walk.";
         if (on && !WalkService.running) return "Picking your walk up again.";
-        if (here == null || here[2] > 35) return "Looking for GPS. Step outside for a clear signal.";
+        double[] at = here;
+        if (at == null || at[2] > 35) return "Looking for GPS. Step outside for a clear signal.";
         PowerManager p = getSystemService(PowerManager.class);
         if (p.isPowerSaveMode() && (Build.VERSION.SDK_INT < 28 || p.getLocationPowerSaveMode() != PowerManager.LOCATION_MODE_NO_CHANGE)) return "Battery saver can stop GPS while the phone is locked. Turn it off for this walk.";
         return on ? "You can lock the phone. The walk keeps counting." : "Ready when you are.";
@@ -166,18 +167,23 @@ public final class WalkActivity extends Activity implements LocationListener {
     }
 
     private final class Bridge {
+        /*
+         * The page waits for these answers. They must not wait for the main thread, because Android sometimes makes the main
+         * thread wait for the page, and then the app hangs.
+         */
+
         /** Everything the page draws. The path is only sent when it has more points than the page knows. */
         @JavascriptInterface public String state(int known) {
-            java.util.concurrent.FutureTask<String> t = new java.util.concurrent.FutureTask<>(() -> read(known));
-            runOnUiThread(t);
-            try { return t.get(); } catch (Exception e) { Log.e("ProdMaxx", "The walk screen could not be updated", e); return "{}"; }
+            try { synchronized (WalkService.class) { return read(known); } }
+            catch (JSONException e) { Log.e("ProdMaxx", "The walk screen could not be updated", e); return "{}"; }
         }
 
         private String read(int known) throws JSONException {
             WalkTrack w = WalkService.walk;
+            double[] at = here;
             SharedPreferences p = WalkService.prefs(WalkActivity.this);
             JSONObject o = new JSONObject().put("on", w != null).put("note", note(w != null)).put("goal", p.getFloat("goal", 5000)).put("before", p.getFloat("before", 0)).put("look", p.getString("look", "ember")).put("last", p.contains("last"));
-            if (here != null) o.put("here", new JSONArray(new double[] {here[0], here[1], here[2]}));
+            if (at != null) o.put("here", new JSONArray(new double[] {at[0], at[1], at[2]}));
             if (w == null) return o.toString();
             int n = 0; for (List<double[]> s : w.stretches) n += s.size();
             o.put("a", w.start).put("m", w.metres).put("n", n);
@@ -195,12 +201,9 @@ public final class WalkActivity extends Activity implements LocationListener {
 
         /** Ends the walk and returns its path. The page packs it and gives it to keep(). */
         @JavascriptInterface public String end() {
-            java.util.concurrent.FutureTask<String> t = new java.util.concurrent.FutureTask<>(() -> {
-                WalkTrack w = WalkService.end(WalkActivity.this);
-                return w == null ? "{}" : new JSONObject().put("a", w.start).put("m", w.metres).put("segs", path(w)).toString();
-            });
-            runOnUiThread(t);
-            try { return t.get(); } catch (Exception e) { Log.e("ProdMaxx", "The walk could not be ended", e); return "{}"; }
+            WalkTrack w = WalkService.end(WalkActivity.this);
+            try { return w == null ? "{}" : new JSONObject().put("a", w.start).put("m", w.metres).put("segs", path(w)).toString(); }
+            catch (JSONException e) { Log.e("ProdMaxx", "The walk could not be ended", e); return "{}"; }
         }
 
         @JavascriptInterface public void keep(String walk) { runOnUiThread(() -> { WalkService.prefs(WalkActivity.this).edit().putString("last", walk).apply(); send(walk); }); }

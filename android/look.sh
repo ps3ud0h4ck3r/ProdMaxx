@@ -24,7 +24,7 @@ sleep 8; shot 02-tapped; adb shell dumpsys activity activities | grep -i resumed
 for i in 1 2 3 4 5 6 7 8; do fix 0 0; sleep 1; done; shot 05-ready; tap 'start walk'; sleep 2
 for i in $(seq 1 25); do fix $((i*4)) 0; sleep 1; done; shot 06-walking
 adb shell input keyevent POWER; sleep 1; adb shell dumpsys power | grep mWakefulness=
-S=$(date +%s); while :; do D=$((100 + ($(date +%s)-S)*4)); [ $D -gt 1000 ] && break; [ $D -le 500 ] && fix $D 0 || fix 500 $((D-500)); sleep 1; done
+S=$(date +%s); while :; do D=$((100 + ($(date +%s)-S)*5)); [ $D -gt 1000 ] && break; [ $D -le 500 ] && fix $D 0 || fix 500 $((D-500)); sleep 1; done
 adb shell dumpsys power | grep mWakefulness=
 adb shell input keyevent WAKEUP; sleep 2; shot 07-locked; adb shell wm dismiss-keyguard; adb shell input swipe 500 1900 500 500; sleep 3; shot 08-unlocked
 adb shell dumpsys activity services $P | head -40 > service.txt
@@ -35,4 +35,4 @@ tap 'end walk'; sleep 12; shot 10-planner; node ../android/page.mjs "location.hr
 adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=1000&look=paper'"; sleep 6; shot 11-paper; tap 'send my last'; sleep 8; shot 12-again
 adb shell am force-stop com.android.chrome; adb shell am start -n $P/com.google.androidbrowserhelper.trusted.LauncherActivity; sleep 12
 big "Notification.requestPermission().then(x=>document.title='nudge '+x)" > nudge.txt 2>&1; sleep 5; shot 13-nudge; tap 'allow$'; sleep 3; node ../android/page.mjs "document.title" >> nudge.txt 2>&1
-adb logcat -d | grep -iE 'prodmaxx|AndroidRuntime|chromium.*CONSOLE|cr_' | grep -v AppsFilter | tail -1500 > log.txt; rm -f cl u.xml; true
+adb logcat -d | grep -iE 'prodmaxx|AndroidRuntime|chromium.*CONSOLE|cr_' | grep -v AppsFilter | tail -1500 > log.txt; adb shell 'cat /data/anr/*' | head -c 200000 > anr.txt; rm -f cl u.xml; find . -size 0 -delete; true

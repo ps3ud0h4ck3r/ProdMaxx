@@ -32,9 +32,9 @@ import java.util.Locale;
 public final class WalkService extends Service implements LocationListener {
     private static final String LIVE = "walk", DONE = "walk-goal";
 
-    /** The walk going on now, or null. Only touched on the main thread. */
+    /** The walk going on now, or null. The walk screen's page reads it from another thread, so hold this class's lock. */
     static WalkTrack walk;
-    static boolean running;
+    static volatile boolean running;
 
     private PowerManager.WakeLock awake;
 
@@ -42,7 +42,7 @@ public final class WalkService extends Service implements LocationListener {
     private static File file(Context c) { return new File(c.getFilesDir(), "walk.txt"); }
 
     /** Picks up a walk that was going on when Android closed the app. */
-    static void restore(Context c) {
+    static synchronized void restore(Context c) {
         if (walk != null || !file(c).exists()) return;
         try (BufferedReader r = new BufferedReader(new FileReader(file(c)))) {
             WalkTrack t = new WalkTrack(Long.parseLong(r.readLine().trim()));
@@ -56,7 +56,7 @@ public final class WalkService extends Service implements LocationListener {
         } catch (IOException | RuntimeException e) { Log.e("ProdMaxx", "The saved walk could not be read", e); file(c).delete(); }
     }
 
-    static void begin(Context c) {
+    static synchronized void begin(Context c) {
         walk = new WalkTrack(System.currentTimeMillis());
         file(c).delete();
         write(c, walk.start + "\n");
@@ -65,7 +65,7 @@ public final class WalkService extends Service implements LocationListener {
 
     static void follow(Context c) { c.startForegroundService(new Intent(c, WalkService.class)); }
 
-    static WalkTrack end(Context c) {
+    static synchronized WalkTrack end(Context c) {
         WalkTrack t = walk;
         if (t != null) t.finish();
         walk = null;
@@ -102,6 +102,10 @@ public final class WalkService extends Service implements LocationListener {
     }
 
     @Override public void onLocationChanged(Location l) {
+        synchronized (WalkService.class) { took(l); }
+    }
+
+    private void took(Location l) {
         if (walk == null) return;
         double goal = prefs(this).getFloat("goal", 5000), before = prefs(this).getFloat("before", 0), was = before + walk.metres;
         int r = walk.add(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 999, l.getTime());
