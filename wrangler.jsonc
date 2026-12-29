@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prodmaxx",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "version_metadata": { "binding": "VERSION" },
+  "d1_databases": [{ "binding": "DB", "database_name": "prodmaxx" }],
+  "rules": [
+    { "type": "Text", "globs": ["app/*.js", "app/*.css", "app/*.html", "app/fonts/*.txt", "**/app/*.js", "**/app/*.css", "**/app/*.html", "**/app/fonts/*.txt"], "fallthrough": false },
+    { "type": "Data", "globs": ["**/app/*.png", "**/app/fonts/*.woff2"], "fallthrough": false }
+  ],
+  // Local development only: pretends this person is signed in. Not used when deployed.
+  "access": { "dev": { "aud": "local", "identity": { "email": "me@example.com" } } }
+}

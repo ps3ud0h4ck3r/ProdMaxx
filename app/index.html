@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ProdMaxx</title>
+<meta name="description" content="A personal planner.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060403">
+<meta name="apple-mobile-web-app-title" content="ProdMaxx">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="%ICON%">
+<link rel="apple-touch-icon" href="%ICON%">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css?v=%VERSION%">
+</head>
+<body>
+<header>
+  <a class="brand" href="#today" aria-label="ProdMaxx, go to Today"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27V13l11 8 11-8v14" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M16 3v10M11.5 7.5 16 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><b>ProdMaxx</b></a>
+  <nav aria-label="Sections"><i id="pill"></i><div id="links"></div></nav>
+  <div class="right"><div class="clock"><b id="clock"></b><span class="mono" id="date"></span></div><span class="mono" id="status" role="status"></span><button class="ib fill" id="palette" data-a="looks" aria-label="Change colors"></button></div>
+</header>
+<main id="app"><p class="wait">Opening your planner</p></main>
+<div id="looks" class="sw" role="group" aria-label="Colors" hidden></div>
+<button class="fab" id="fab" data-a="quick" aria-label="Add something"></button>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="logic.js?v=%VERSION%"></script>
+<script src="store.js?v=%VERSION%"></script>
+<script src="device.js?v=%VERSION%"></script>
+<script src="motion.js?v=%VERSION%"></script>
+<script src="app.js?v=%VERSION%"></script>
+</body>
+</html>
