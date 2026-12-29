@@ -20,7 +20,9 @@ adb shell am start -W -n $P/com.google.androidbrowserhelper.trusted.LauncherActi
 adb forward tcp:9222 localabstract:chrome_devtools_remote
 big() { node ../android/page.mjs "document.body.insertAdjacentHTML('beforeend','<button id=zz style=position:fixed;z-index:99;left:0;top:60%;width:100%;height:30%;background:red>go</button>');zz.onclick=()=>{$1};1"; sleep 1; adb shell input tap 540 1750; }
 big "location.href='intent://walk?goal=1000&before=200&look=ember#Intent;scheme=prodmaxx;package=$P;S.browser_fallback_url=https%3A%2F%2Fexample.com;end'" > intent.txt 2>&1
-sleep 8; shot 02-tapped; adb shell dumpsys activity activities | grep -i resumed > resumed.txt; grep -q WalkActivity resumed.txt || { adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=200&look=ember'"; sleep 6; }; shot 03-ask; tap 'while using'; sleep 3; shot 04-after; tap 'allow$'; sleep 2
+sleep 8; shot 02-tapped; adb shell dumpsys activity activities | grep -i resumed > resumed.txt; shot 03-ask; tap 'while using'; sleep 3; shot 04-after; tap 'allow$'; sleep 2
+adb shell dumpsys package $P | grep -E 'LOCATION|NOTIF' | grep granted > granted.txt; cat granted.txt
+for q in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$q; done
 for i in 1 2 3 4 5 6 7 8; do fix 0 0; sleep 1; done; shot 05-ready; tap 'start walk'; sleep 2
 for i in $(seq 1 25); do fix $((i*4)) 0; sleep 1; done; shot 06-walking
 adb shell input keyevent POWER; sleep 1; adb shell dumpsys power | grep mWakefulness=
