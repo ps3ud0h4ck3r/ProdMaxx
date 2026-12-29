@@ -1,6 +1,6 @@
-// The app's own files travel inside the Worker. Cloudflare's separate static file hosting would hide
-// ctx.access from the Worker, and that is what proves a request was signed in.
+// The app's own files travel inside the Worker, which writes the version and the icon into them.
 import html from '../app/index.html';
+import loginHtml from '../app/login.html';
 import css from '../app/style.css';
 import app from '../app/app.js';
 import device from '../app/device.js';
@@ -18,13 +18,13 @@ import text from '../app/fonts/schibsted-grotesk-latin.woff2';
 import textExt from '../app/fonts/schibsted-grotesk-latin-ext.woff2';
 
 const JS = 'text/javascript; charset=utf-8';
-let made;
+let made, fill;
 
 export function files(version) {
   if (made) return made;
-  // Phones fetch icons without the sign-in cookie, so the icon is written into the page and the manifest.
   let bin = ''; for (const b of new Uint8Array(icon)) bin += String.fromCharCode(b);
   const iconUrl = 'data:image/png;base64,' + btoa(bin);
+  fill = page => page.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl);
   const scripts = { app, device, logic, motion, store };
   const fonts = { 'big-shoulders-display-latin': big, 'big-shoulders-display-latin-ext': bigExt, 'jetbrains-mono-latin': mono, 'jetbrains-mono-latin-ext': monoExt, 'schibsted-grotesk-latin': text, 'schibsted-grotesk-latin-ext': textExt };
   const manifest = {
@@ -33,7 +33,7 @@ export function files(version) {
   };
   const keep = ['/', `/style.css?v=${version}`, ...Object.keys(scripts).map(n => `/${n}.js?v=${version}`), ...Object.keys(fonts).map(n => `/fonts/${n}.woff2`)];
   made = {
-    '/': { type: 'text/html; charset=utf-8', body: html.replaceAll('%VERSION%', version).replaceAll('%ICON%', iconUrl) },
+    '/': { type: 'text/html; charset=utf-8', body: fill(html) },
     '/style.css': { type: 'text/css; charset=utf-8', body: css },
     '/sw.js': { type: JS, body: sw.replace('%VERSION%', version).replace('%FILES%', JSON.stringify(keep)) },
     '/manifest.webmanifest': { type: 'application/manifest+json', body: JSON.stringify(manifest) },
@@ -42,4 +42,9 @@ export function files(version) {
   for (const n in scripts) made[`/${n}.js`] = { type: JS, body: scripts[n] };
   for (const n in fonts) made[`/fonts/${n}.woff2`] = { type: 'font/woff2', body: fonts[n] };
   return made;
+}
+
+export function login(version, body) {
+  files(version);
+  return fill(loginHtml).replace('%BODY%', () => body);
 }

@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || u.pathname.startsWith('/cdn-cgi/')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
   if (e.request.mode === 'navigate') {
     // The network goes first, so that a new version or the sign-in page can show.
     if (u.pathname === '/') e.respondWith(fetch(e.request).catch(async () => (await caches.match('/')) || Response.error()));

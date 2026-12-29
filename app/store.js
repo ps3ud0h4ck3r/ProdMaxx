@@ -45,10 +45,9 @@ const Store = (() => {
   async function call(path, body) {
     let r;
     try {
-      // When the sign-in has run out, Cloudflare answers with a redirect to its login page.
-      r = await fetch(path, { redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(20000), ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body }) });
+      r = await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout(20000), ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body }) });
     } catch { throw 'late'; }
-    if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) throw 'signin';
+    if (r.status === 401) throw 'signin';
     if (!r.ok) throw 'error';
     try { return await r.json(); } catch { throw 'late'; }
   }

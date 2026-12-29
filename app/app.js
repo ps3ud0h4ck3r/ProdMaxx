@@ -441,7 +441,8 @@ const DO = {
   async signout() {
     Store.flush();
     if (Store.saving) return toast('Some changes are still waiting to be saved. Sign out once it says Saved.');
-    await Store.forget(); location.href = '/cdn-cgi/access/logout';
+    try { if (!(await fetch('/logout', { method: 'POST' })).ok) throw 0; } catch { return toast('Could not sign out. Check your connection and try again.'); }
+    await Store.forget(); location.replace('/');
   },
   signin() { location.reload(); },
 };

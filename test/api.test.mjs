@@ -1,4 +1,4 @@
-// Runs the real Worker with a real local database, once for each kind of visitor.
+// Runs the real Worker with a real local database, once with a password set and once without.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -10,44 +10,61 @@ const state = mkdtempSync(join(tmpdir(), 'prodmaxx-')), made = [], running = [];
 const base = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''));
 const env = { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false', CI: '1' };
 
-function config(name, access) {
+function config(name, vars) {
   const f = `wrangler.test-${name}.json`; made.push(f);
-  writeFileSync(f, JSON.stringify({ ...base, access })); return f;
+  writeFileSync(f, JSON.stringify({ ...base, vars })); return f;
 }
-async function serve(name, port, access) {
-  const p = spawn('npx', ['wrangler', 'dev', '-c', config(name, access), '--port', port, '--inspector-port', port + 1000, '--persist-to', state], { env, detached: true, stdio: 'ignore' });
+async function serve(name, port, vars) {
+  const p = spawn('npx', ['wrangler', 'dev', '-c', config(name, vars), '--port', port, '--inspector-port', port + 1000, '--persist-to', state], { env, detached: true, stdio: 'ignore' });
   running.push(p);
   const url = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 120; i++) { try { await fetch(url); return url; } catch { await new Promise(r => setTimeout(r, 500)); } }
   throw new Error(name + ' did not start');
 }
-let me, other, stranger;
+const PASSWORD = 'correct horse battery';
+let me, locked, cookie;
+const signIn = (password, headers = {}) => fetch(me + '/login', { method: 'POST', redirect: 'manual', headers: { origin: me, ...headers }, body: new URLSearchParams({ password }) });
 before(async () => {
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', '-c', config('db'), '--persist-to', state], { env, stdio: 'ignore' });
-  const who = email => ({ dev: { aud: 'test', identity: { email } } });
-  [me, other, stranger] = await Promise.all([serve('me', 8801, who('Me@Example.com')), serve('other', 8802, who('other@example.com')), serve('stranger', 8803)]);
+  [me, locked] = await Promise.all([serve('me', 8801, { PASSWORD }), serve('locked', 8802, { PASSWORD: 'short' })]);
+  cookie = (await signIn(PASSWORD)).headers.get('set-cookie').split(';')[0];
 });
 after(() => {
   for (const p of running) try { process.kill(-p.pid); } catch {}
   made.forEach(f => rmSync(f, { force: true })); rmSync(state, { recursive: true, force: true });
 });
 
-const post = (url, ops, headers = {}) => fetch(url + '/api/items', { method: 'POST', headers: { 'content-type': 'application/json', origin: url, ...headers }, body: JSON.stringify({ ops }) });
+const post = (url, ops, headers = {}) => fetch(url + '/api/items', { method: 'POST', headers: { 'content-type': 'application/json', origin: url, cookie, ...headers }, body: JSON.stringify({ ops }) });
 const save = async (url, ...ops) => (await (await post(url, ops)).json()).results;
-const read = async (url, since = 0) => (await fetch(`${url}/api/items?since=${since}`)).json();
+const read = async (url, since = 0) => (await fetch(`${url}/api/items?since=${since}`, { headers: { cookie } })).json();
 const find = async (url, id) => (await read(url)).items.find(i => i[0] === id)?.[1];
 
-test('without a sign-in nothing is served', async () => {
-  for (const path of ['/', '/app.js', '/sw.js', '/manifest.webmanifest', '/api/items']) assert.equal((await fetch(stranger + path)).status, 403, path);
-  assert.equal((await post(stranger, [{ id: 'x', op: 'del' }])).status, 403);
+test('without the password there is no planner and no data', async () => {
+  const until = cookie.split('=')[1].split('.')[0], mark = cookie.split('.')[1], name = cookie.split('=')[0];
+  const bad = ['', `${name}=${Number(until) + 1}.${mark}`, `${name}=${until}.${'0'.repeat(64)}`, `${name}=1.${mark}`, `x${cookie}`];
+  for (const c of bad) {
+    const page = await fetch(me + '/', { headers: { cookie: c } });
+    assert.equal(page.status, 401, c);
+    assert.ok(!(await page.text()).includes('app.js'));
+    assert.equal((await fetch(me + '/api/items', { headers: { cookie: c } })).status, 401, c);
+    assert.equal((await post(me, [{ id: 'x', op: 'del' }], { cookie: c })).status, 401, c);
+  }
 });
 
-test('one person cannot see or change another person’s items', async () => {
-  await save(me, { id: 'note-mine', op: 'set', p: { k: 'note', t: 'mine' } });
-  assert.equal(await find(other, 'note-mine'), undefined);
-  assert.equal((await save(other, { id: 'note-mine', op: 'del' })).length, 1);
-  await save(other, { id: 'note-mine', op: 'set', p: { k: 'note', t: 'theirs' } });
-  assert.deepEqual(await find(me, 'note-mine'), { k: 'note', t: 'mine' });
+test('only the right password signs in, and only from this site', async () => {
+  for (const p of ['', 'wrong', PASSWORD + ' ', PASSWORD.toUpperCase()]) {
+    const r = await signIn(p); assert.equal(r.status, 401); assert.equal(r.headers.get('set-cookie'), null);
+  }
+  assert.equal((await signIn(PASSWORD, { origin: 'https://evil.example' })).status, 400);
+  const r = await signIn(PASSWORD);
+  assert.equal(r.status, 303);
+  assert.match(r.headers.get('set-cookie'), /^__Host-.*HttpOnly; Secure; SameSite=Lax$/);
+});
+
+test('with no usable password set, everything stays locked', async () => {
+  assert.equal((await fetch(locked + '/')).status, 503);
+  assert.equal((await fetch(locked + '/api/items', { headers: { cookie } })).status, 503);
+  assert.equal((await fetch(locked + '/login', { method: 'POST', headers: { origin: locked }, body: new URLSearchParams({ password: 'short' }) })).status, 503);
 });
 
 test('two devices changing different parts of one day both keep their change', async () => {
@@ -87,17 +104,22 @@ test('more items than one page all arrive', async () => {
 test('bad requests are refused, and one bad change does not stop the others', async () => {
   assert.equal((await post(me, [{ id: 'a', op: 'del' }], { origin: 'https://evil.example' })).status, 400);
   assert.equal((await post(me, Array(41).fill({ id: 'a', op: 'del' }))).status, 400);
-  assert.equal((await fetch(me + '/api/items?since=abc')).status, 400);
+  assert.equal((await fetch(me + '/api/items?since=abc', { headers: { cookie } })).status, 400);
   const r = await save(me, { id: 'a b', op: 'del' }, { id: 'ok-1', op: 'set', p: [1] }, { id: 'ok-2', op: 'constructor', p: {} }, null, { id: 'big', op: 'set', p: { t: 'x'.repeat(1e6) } }, { id: 'ok-3', op: 'set', p: { k: 'td' } });
   assert.deepEqual(r.map(x => x.error), ['invalid', 'invalid', 'invalid', 'invalid', 'too_big', undefined]);
 });
 
 test('every file the page and the offline app ask for exists', async () => {
-  const html = await (await fetch(me + '/')).text(), sw = await (await fetch(me + '/sw.js')).text();
+  const html = await (await fetch(me + '/', { headers: { cookie } })).text(), sw = await (await fetch(me + '/sw.js')).text();
   assert.ok(!/%[A-Z]+%/.test(html + sw));
   const wanted = [...html.matchAll(/(?:src|href)="([a-z][\w.]*\?v=[^"]+|manifest[^"]+)"/g)].map(m => '/' + m[1]);
   const kept = JSON.parse(sw.match(/FILES = (\[.*?\]);/)[1]);
   assert.ok(wanted.length >= 7);
-  for (const f of new Set([...wanted, ...kept])) assert.equal((await fetch(me + f)).status, 200, f);
+  for (const f of new Set([...wanted, ...kept])) assert.equal((await fetch(me + f, { headers: { cookie } })).status, 200, f);
   for (const f of wanted.filter(f => f.includes('?v='))) assert.ok(kept.includes(f), f + ' is not kept for offline');
+});
+
+test('guessing is cut off', async () => {
+  const seen = []; for (let i = 0; i < 12; i++) seen.push((await signIn('guess')).status);
+  assert.equal(seen.at(-1), 429);
 });
