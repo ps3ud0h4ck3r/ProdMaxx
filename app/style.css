@@ -114,6 +114,13 @@ details summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;al
 .week span{align-self:end;justify-self:center;width:min(100%,46px);border-radius:8px;background:var(--line);min-height:5px;transition:height .7s var(--spring)}.week .now span{background:linear-gradient(var(--mid),var(--acc));box-shadow:0 0 16px color-mix(in srgb,var(--acc) 45%,transparent)}.week .now{color:var(--ink)}
 .week hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:1px dashed var(--mute);opacity:.6}
 
+/* Book */
+.c-book{grid-column:1/-1}.bk{display:flex;flex-wrap:wrap;gap:18px 40px}.bk>div{display:grid;gap:12px;align-content:start;flex:1 1 280px}
+.bk-f{display:flex;flex-wrap:wrap;gap:12px 28px}.bk-f div{display:grid;gap:4px}
+.bk-c{position:relative;height:190px;touch-action:pan-y;cursor:crosshair}.bk-c svg{width:100%;height:100%;overflow:visible}.bk-c svg *{vector-effect:non-scaling-stroke;fill:none}.bk-c .g{stroke:var(--line);stroke-width:1}.bk-c .p{stroke:var(--mute);stroke-width:2;stroke-dasharray:5 5}.bk-c .w{stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round}
+.bk-top{position:absolute;left:0;top:5px}.bk-d{position:absolute;width:11px;height:11px;border-radius:50%;translate:-50% -50%;background:var(--acc);box-shadow:0 0 0 2px var(--card)}.bk-x{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);pointer-events:none}
+.bk-m{position:relative;height:18px;margin-top:-8px}.bk-m span{position:absolute;white-space:nowrap}.bk-k{width:18px;border-top:2.5px solid var(--acc)}.bk-k.p{border-top:2px dashed var(--mute)}
+
 /* Calendar */
 .calbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-block:12px 16px}
 .calbar h1{font-size:44px;margin-inline-end:auto}

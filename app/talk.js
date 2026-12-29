@@ -195,6 +195,7 @@ const Talk = app => {
         else if (a.what === 'sleep') { D(a.date, { sleep: n }); r('moon', 'Sleep', `${n} hours`, w); }
         else if (a.what === 'steps') { D(a.date, { steps: n }); r('pulse', 'Steps', n.toLocaleString(), w); }
         else if (a.what === 'pages') { D(a.date, { read: (d.read || 0) + n }); r('book', 'Reading', `${n} page${n === 1 ? '' : 's'}`, w); }
+        else if (a.what === 'writing') { const b = app.book.add(n, a.date); if (b) r('edit', 'Book', `${n.toLocaleString()} ${app.book.unit()}`, w); }
         else if (a.what === 'reel') r('reel', 'Reel posted', app.reels.said(a.title, a.date), w);
         else { D(a.date, { moves: [...(d.moves || []), { t: a.title, m: n }] }); r('pulse', 'Workout', a.title, `${n} min${w ? ', ' + w : ''}`); }
       } else if (target) known(a, type, target, r);
