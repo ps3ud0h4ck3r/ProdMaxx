@@ -4,7 +4,7 @@ U=https://prodmaxx.superakash.workers.dev; P=dev.workers.superakash.prodmaxx
 echo "_ --disable-fre --no-default-browser-check --no-first-run --disable-digital-asset-link-verification-for-url=$U" > cl
 adb push cl /data/local/tmp/chrome-command-line
 adb shell am set-debug-app --persistent com.android.chrome
-adb install ../android/app/build/outputs/apk/debug/app-debug.apk
+adb install ../app.apk
 shot() { adb exec-out screencap -p > $1.png; }
 tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml u.xml >/dev/null; python3 - "$1" <<'P' | xargs -r adb shell input tap
 import re,sys
@@ -18,8 +18,10 @@ fix 0 0
 # From the planner in Chrome to the walk screen, by the same link the button uses.
 adb shell am start -W -n $P/com.google.androidbrowserhelper.trusted.LauncherActivity; sleep 25; shot 01-planner
 adb forward tcp:9222 localabstract:chrome_devtools_remote
-node ../android/page.mjs "Notification.requestPermission().then(x => 'nudge ' + x)" > nudge.txt 2>&1 & sleep 5; shot 02-nudge; tap 'allow$'; sleep 3; cat nudge.txt
-node ../android/page.mjs "location.href='intent://walk?goal=1000&before=200&look=ember#Intent;scheme=prodmaxx;package=$P;S.browser_fallback_url=https%3A%2F%2Fexample.com;end'" > intent.txt 2>&1
+big() { node ../android/page.mjs "document.body.insertAdjacentHTML('beforeend','<button id=zz style=position:fixed;z-index:99;left:0;top:60%;width:100%;height:30%;background:red>go</button>');zz.onclick=()=>{$1};1"; sleep 1; adb shell input tap 540 1750; }
+big "Notification.requestPermission().then(x=>document.title='nudge '+x)" > nudge.txt 2>&1; sleep 5; shot 02-nudge; tap 'allow$'; sleep 3; node ../android/page.mjs "document.title" >> nudge.txt 2>&1
+node ../android/page.mjs "zz.remove()"
+big "location.href='intent://walk?goal=1000&before=200&look=ember#Intent;scheme=prodmaxx;package=$P;S.browser_fallback_url=https%3A%2F%2Fexample.com;end'" > intent.txt 2>&1
 sleep 8; shot 03-ask; tap 'while using'; sleep 3; shot 04-after; tap 'allow$'; sleep 2
 for i in 1 2 3 4 5 6 7 8; do fix 0 0; sleep 1; done; shot 05-ready; tap 'start walk'; sleep 2
 for i in $(seq 1 25); do fix $((i*4)) 0; sleep 1; done; shot 06-walking
@@ -28,9 +30,9 @@ S=$(date +%s); while :; do D=$((100 + ($(date +%s)-S)*4)); [ $D -gt 1000 ] && br
 adb shell dumpsys power | grep mWakefulness=
 adb shell input keyevent WAKEUP; sleep 2; shot 07-locked; adb shell wm dismiss-keyguard; adb shell input swipe 500 1900 500 500; sleep 3; shot 08-unlocked
 adb shell dumpsys activity services $P | head -40 > service.txt
-adb shell run-as $P cat files/walk.txt > points.txt; wc -l points.txt
+adb shell cat /data/data/$P/files/walk.txt > points.txt; wc -l points.txt
 # Android closes the app mid-walk, then the person opens it again.
-adb shell am crash $P; sleep 4; adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=200&look=ember'"; sleep 8; shot 09-back
+adb shell am kill $P; adb shell kill $(adb shell pidof $P); sleep 4; adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=200&look=ember'"; sleep 8; shot 09-back
 tap 'end walk'; sleep 12; shot 10-planner; node ../android/page.mjs "location.href + ' ' + document.title" > end.txt 2>&1; cat end.txt
 adb shell am start -a android.intent.action.VIEW -d "'prodmaxx://walk?goal=1000&before=1000&look=paper'"; sleep 6; shot 11-paper; tap 'send my last'; sleep 8; shot 12-again
-adb logcat -d | grep -iE 'prodmaxx|AndroidRuntime|chromium.*CONSOLE' | tail -300 > log.txt; rm -f cl u.xml; true
+adb logcat -d | grep -iE 'prodmaxx|AndroidRuntime|chromium.*CONSOLE|cr_' | grep -v AppsFilter | tail -1500 > log.txt; rm -f cl u.xml; true
