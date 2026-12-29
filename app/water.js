@@ -1,5 +1,5 @@
 // The water card: how much, how that compares with the pace, and one tap to log.
-const WAVE = 'M-60 12q19-7 38 0' + 't38 0'.repeat(8) + 'V150H-60z'; // three crests wider than the glass, so it can slide without an edge
+const WAVE = 'M-60 12q19-11 38 0' + 't38 0'.repeat(8) + 'V150H-60z'; // three crests wider than the glass, so it can slide without an edge
 const Water = app => {
   const { Store, ic, A, card, setup, day, D, act, form, F, FX, after, time, today, nowMin, viewed, uid, nudge } = app;
   const hm = v => { const [h, m] = v.split(':'); return h * 60 + +m; };

@@ -8,7 +8,7 @@ const FX = (() => {
   const still = () => { try { return !!localStorage.getItem('prodmaxx-still'); } catch { return false; } };
   const root = document.documentElement; if (still()) root.dataset.still = '';
   // Two slow lights behind everything.
-  const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); sky.innerHTML = '<i></i><i></i>'; document.body.prepend(sky);
+  const sky = document.createElement('div'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); sky.innerHTML = '<i></i><i></i><i></i><div class="embers"></div>'; document.body.prepend(sky);
   // Loops rest while their card is off the screen.
   const eye = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(e => e.target.toggleAttribute('data-away', !e.isIntersecting)), { rootMargin: '40px' }) : null;
   const eyed = new WeakSet(); let last = null;
@@ -18,6 +18,8 @@ const FX = (() => {
       s.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - far * .35}px) scale(.2)`, opacity: 0 }], { duration: 600 + Math.random() * 500, easing: OUT, fill: 'forwards' }).onfinish = () => s.remove();
     }
   };
+  const embers = n => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 100}%;--s:${7 + i * 7 % 8}px;--t:${5 + i * 5 % 6}s;--d:-${i * 3.7 % 11}s;--x:${(i % 2 ? 1 : -1) * (14 + i * 11 % 40)}px"></i>`).join('');
+  sky.lastChild.innerHTML = embers(18);
   return {
     // The switch in Setup. Kept on the device, because it is about this screen and its battery.
     moving(v) {
@@ -26,12 +28,12 @@ const FX = (() => {
       root.toggleAttribute('data-still', !v);
     },
     // Embers for the day card. Always the same ones for the same count, so a redraw never restarts them.
-    embers: n => Array.from({ length: n }, (_, i) => `<i style="left:${(i * 61.8 + 9) % 100}%;--s:${7 + i * 7 % 6}px;--t:${7 + i * 5 % 6}s;--d:-${i * 3.7 % 12}s;--x:${(i % 2 ? 1 : -1) * (10 + i * 11 % 26)}px"></i>`).join(''),
+    embers,
     // After each redraw: watch new cards, and celebrate a day that just became full.
     watch(el, score) {
       if (eye) el.querySelectorAll('.card').forEach(c => { if (!eyed.has(c)) { eyed.add(c); eye.observe(c); } });
       const r = score === 100 && last != null && last < 100 && el.querySelector('.ringbox')?.getBoundingClientRect(); last = score;
-      if (r && on() && vis(r)) sparks(r.left + r.width / 2, r.top + r.height / 2, 26, 190);
+      if (r && on() && vis(r)) sparks(r.left + r.width / 2, r.top + r.height / 2, 40, 260);
     },
     // Cards slide up out of a blur, one after another.
     enter(root) {
@@ -53,7 +55,7 @@ const FX = (() => {
       const r = el.getBoundingClientRect(), s = document.createElement('i'); s.className = 'fx-ring';
       Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); document.body.append(s);
       s.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 }], { duration: 520, easing: OUT }).onfinish = () => s.remove();
-      sparks(r.left + r.width / 2, r.top + r.height / 2, 8, 46);
+      sparks(r.left + r.width / 2, r.top + r.height / 2, 12, 64);
     },
     // What was typed lifts off the box, flies to its place, then every repeat lights up in turn.
     fly(from, targets, label, color, heads = []) {
