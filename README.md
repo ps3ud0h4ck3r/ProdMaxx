@@ -38,7 +38,9 @@ On a phone, a row opens its own card and the other trackers wait behind one butt
 
 ## Motion
 
-`app/motion.js` holds what happens once, such as a card arriving. The loops that never stop are under "Live" in `app/style.css`. Keep those to `transform` and `opacity`, so a phone's graphics chip can run them without the page doing any work, and add `var(--go,running)` so they rest off the screen and behind dialogs. Setup, Colors has the switch, kept per device.
+`app/motion.js` holds what happens once, such as a card arriving. The loops that never stop are under "Live" in `app/style.css`. Keep those to `transform` and `opacity`, so a phone's graphics chip can run them without the page doing any work, and add `var(--go,running)` so they rest off the screen and behind dialogs. Setup, Colors has the switch, kept per device. Scroll motion is under "Scrolling" in the same file and follows the scroll position. Large gradients fade in eased steps and carry a faint grain, so screens don't show stripes.
+
+Nothing in the planner may scroll sideways: wrap it or make it fit.
 
 ## Nudges
 
