@@ -2,3 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars*
 wrangler.test-*.json
+android/.gradle/
+android/**/build/
+*.apk
+*.p12
