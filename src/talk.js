@@ -33,7 +33,7 @@ export async function hear(env, { audio, before, lang }) {
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const CATS = ['work', 'health', 'family', 'friends', 'personal'];
 const AREAS = ['Body', 'Mind', 'Work', 'Money', 'Love', 'Family', 'Fun', 'Growth'];
-const LOGS = ['water', 'sleep', 'steps', 'pages', 'workout', 'reel'];
+const LOGS = ['water', 'sleep', 'steps', 'pages', 'workout', 'reel', 'writing'];
 const KINDS = { t: 'task', p: 'plan', h: 'habit', g: 'goal', s: 'goal step' };
 
 const isDate = v => typeof v === 'string' && /^20\d\d-\d\d-\d\d$/.test(v) && new Date(v + 'T00:00Z').toJSON()?.slice(0, 10) === v;
@@ -51,7 +51,7 @@ Every action has "do" and only the fields that matter for it:
 - "note": a thought or some information to keep. title, text.
 - "map": a mind map, only if they ask for one. title, items (its ideas).
 - "reel": an idea for a reel or short video they want to make. title (what it is about), text (the script or details, only if they said any).
-- "log": something they already did. what (${LOGS.join(', ')}), amount (hours, steps, pages or minutes; for water the number they said), unit (only for water: "glasses", "bottles", "ml" or "litres"), title (kind of workout, or what the reel they posted is about), date. A reel they posted is what "reel" and needs no amount.
+- "log": something they already did. what (${LOGS.join(', ')}), amount (hours, steps, pages or minutes; for water the number they said), unit (only for water: "glasses", "bottles", "ml" or "litres"), title (kind of workout, or what the reel they posted is about), date. A reel they posted is what "reel" and needs no amount. For "writing", amount is the words they wrote for their own book, while "pages" is pages they read.
 - "done": they finished something in the planner. ref, date.
 - "change": move or rename something in the planner. ref, and the new title, date, time, minutes or days. For a repeating plan: on (the date of the one they mean), all (true if they mean every one).
 - "remove": take something out of the planner. ref. For a repeating plan: on, all.
@@ -145,7 +145,7 @@ export function tidy(list, today, refs) {
       map: () => title && { title: title.slice(0, 60), items: items.map(x => x.slice(0, 60)) },
       reel: () => title && { title, text: typeof a.text === 'string' ? a.text.trim().slice(0, 8000) : '' },
       log() {
-        const what = one(a.what, LOGS), amount = Number(a.amount), top = { sleep: 16, steps: 200000, pages: 2000, workout: 1000 }[what], d = date(a.date) || today;
+        const what = one(a.what, LOGS), amount = Number(a.amount), top = { sleep: 16, steps: 200000, pages: 2000, workout: 1000, writing: 100000 }[what], d = date(a.date) || today;
         if (!what || d > today) return null;
         if (what === 'reel') return { what, title, date: d };
         if (what === 'workout') return { what, amount: whole(amount, 1, top) || 30, title: title.slice(0, 60) || 'Workout', date: d };
