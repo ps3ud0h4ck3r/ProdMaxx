@@ -25,6 +25,10 @@ Cloudflare retires models from time to time. If talking stops working, check the
 
 Each drink is one entry in its day, `drinks: { id: { ml, at } }`, so two devices can add drinks at the same moment. `shared/pace.js` spreads the daily goal from waking up until an hour and a half before bed, adds water for walking past 5 km and for workouts, and never asks for more than half a litre at once. Days from before that hold a count of glasses in `water`, which still counts.
 
+## Motion
+
+`app/motion.js` holds what happens once, such as a card arriving. The loops that never stop are under "Live" in `app/style.css`. Keep those to `transform` and `opacity`, so a phone's graphics chip can run them without the page doing any work, and add `var(--go,running)` so they rest off the screen and behind dialogs. Setup, Colors has the switch, kept per device.
+
 ## Nudges
 
 Notifications that go out only when something is still left to do. The Worker checks every five minutes (`triggers` in `wrangler.jsonc`), and the ones it sends work in the browser, the installed app and the Android app. There is nothing to set up: the Worker makes its own key pair on first use and keeps it in the database.

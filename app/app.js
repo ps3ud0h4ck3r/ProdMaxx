@@ -71,7 +71,7 @@ const last7 = k => Array.from({ length: 7 }, (_, i) => addDays(k, i - 6));
 /* ---------- pieces ---------- */
 const A = (a, x) => `data-a="${a}"${x == null ? '' : ` data-x="${esc(x)}"`}`;
 const tick = (on, label, a, x) => `<button class="tick" role="checkbox" aria-checked="${!!on}" aria-label="${esc(label)}" ${A(a, x)}><i>${ic('check')}</i></button>`;
-const card = (icon, title, right, body, cls = '') => `<section class="card ${cls}"><div class="top"><span class="tile">${ic(icon)}</span><h2>${title}</h2>${right ? `<span class="mono">${right}</span>` : ''}</div>${body}</section>`;
+const card = (icon, title, right, body, cls = '') => `<section class="card ${cls}"><div class="top"><span class="tile i-${icon}">${ic(icon)}</span><h2>${title}</h2>${right ? `<span class="mono">${right}</span>` : ''}</div>${body}</section>`;
 const adder = (id, ph, a) => `<form data-f="${a}"><div class="add"><input id="${id}" autocomplete="off" maxlength="200" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(ui.draft[id])}">${mic ? `<button type="button" class="ib ${listening === id ? 'on' : ''}" aria-label="Speak" ${A('mic', id)}>${ic('mic')}</button>` : ''}<button class="ib" aria-label="Add">${ic('plus')}</button></div></form>`;
 const C = r => 2 * Math.PI * r;
 const arc = (r, w, v, col, track = 'var(--line)') => `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/><circle class="arc lit" cx="60" cy="60" r="${r}" stroke="${v > 0 ? col : 'none'}" stroke-width="${w}" stroke-dasharray="${C(r)}" stroke-dashoffset="${C(r) * (1 - Math.min(1, v))}" transform="rotate(-90 60 60)"/>`;
@@ -92,8 +92,8 @@ function viewToday() {
   const y = k.slice(0, 4), n = dayOfYear(k), L = yearLen(+y), h = new Date().getHours(), wk = last7(k);
   const next = isT && plansOn(k).find(e => e.s + e.m > nowMin() && !d.ev?.[e.id]);
   const hello = `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${s.name ? ', ' + esc(s.name) : ''}.`;
-  const hero = `<section class="card hero o1"><div class="row" style="align-items:flex-start"><div class="grow" style="display:grid;gap:8px"><span class="mono">${DAYS[dt.getDay()]}</span><h1>${MONTHS[dt.getMonth()].slice(0, 3)} <span>${dt.getDate()}</span></h1><div class="row" style="gap:0;margin:6px 0 0 -13px"><button class="ib" aria-label="Previous day" ${A('day', -1)}>${ic('left')}</button><button class="ib" aria-label="Next day" ${A('day', 1)}>${ic('right')}</button>${isT ? '' : `<button class="btn" ${A('goto', '')}>Today</button>`}</div></div>
-    <svg class="ringbox" viewBox="0 0 120 120" role="img" aria-label="Day score ${p.score} percent">${arc(50, 11, p.score / 100, 'var(--acc)')}<text x="58" y="68" style="font:800 40px var(--h)" data-n="${p.score}">${p.score}</text><text x="${p.score > 99 ? 90 : 84}" y="60" style="font:500 11px var(--m);fill:var(--mute)">%</text><text x="60" y="84" style="font:500 11px var(--m);fill:var(--mute)">${isT ? 'today' : 'done'}</text></svg></div>
+  const hero = `<section class="card hero o1"><div class="embers" aria-hidden="true">${FX.embers(8 + Math.round(p.score / 5))}</div><div class="beam" aria-hidden="true"><i></i></div><div class="row" style="align-items:flex-start"><div class="grow" style="display:grid;gap:8px"><span class="mono">${DAYS[dt.getDay()]}</span><h1>${MONTHS[dt.getMonth()].slice(0, 3)} <span>${dt.getDate()}</span></h1><div class="row" style="gap:0;margin:6px 0 0 -13px"><button class="ib" aria-label="Previous day" ${A('day', -1)}>${ic('left')}</button><button class="ib" aria-label="Next day" ${A('day', 1)}>${ic('right')}</button>${isT ? '' : `<button class="btn" ${A('goto', '')}>Today</button>`}</div></div>
+    <div class="ringbox"><svg viewBox="0 0 120 120" role="img" aria-label="Day score ${p.score} percent">${arc(50, 11, p.score / 100, 'var(--acc)')}<text x="58" y="68" style="font:800 40px var(--h)" data-n="${p.score}">${p.score}</text><text x="${p.score > 99 ? 90 : 84}" y="60" style="font:500 11px var(--m);fill:var(--mute)">%</text><text x="60" y="84" style="font:500 11px var(--m);fill:var(--mute)">${isT ? 'today' : 'done'}</text></svg><i class="spark"></i></div></div>
     <div class="end"><p class="hi">${isT ? hello : k < t ? 'Looking back.' : 'Planning ahead.'}</p><p class="mute">${isT ? (next ? `Next up: ${esc(next.t)} at ${time(next.s)}.` : 'Nothing else timed today.') : k < t ? 'You can still log this day.' : 'Add what you already know.'}</p></div>
     <div class="row wrap"><button class="btn go" ${A('quick')}>${ic('plus')}Add to ${isT ? 'today' : fmtDay(k, t)}</button><button class="btn" ${A('light')}>${d.light ? 'Back to a full day' : 'Make it lighter'}</button></div>
     <div><div class="row mono" style="margin-bottom:9px"><span class="grow">Day ${n} of ${L}</span><span>${y === '2026' ? `2027 in ${daysBetween(k, '2027-01-01')} days` : `${Math.floor(n / L * 100)}% of ${y}`}</span></div><div class="bar"><i style="width:${n / L * 100}%"></i></div></div></section>`;
@@ -101,7 +101,7 @@ function viewToday() {
   const evs = eventsOn(k), parts = [['All day', e => e.s == null], ['Morning', e => e.s != null && e.s < 720], ['Afternoon', e => e.s >= 720 && e.s < 1020], ['Evening', e => e.s >= 1020]];
   const timed = evs.filter(e => e.s != null);
   const plan = card('clock', isT ? 'Today’s plan' : 'Plan', timed.length ? `${timed.filter(e => d.ev?.[e.id]).length} of ${timed.length}` : '',
-    (evs.length ? parts.map(([name, f]) => { const l = evs.filter(f); return l.length ? `<div><p class="mono">${name}</p><ul class="items line">${l.map(e => `<li data-id="${esc(e.id)}" class="${d.ev?.[e.id] ? 'done' : ''}" style="--c:${cat(e.cat).c}"><span class="when">${e.s == null ? '' : time(e.s)}</span><i class="pt"></i><button class="t" ${A('ev', e.id + '|' + k)}><span>${esc(e.t)}</span>${e.s == null ? '' : `<small>${fmtDur(e.m)}</small>`}</button>${e.s == null ? '' : tick(d.ev?.[e.id], 'Done: ' + e.t, 'evdone', e.id)}</li>`).join('')}</ul></div>` : ''; }).join('') : '<p class="empty">Nothing planned yet.</p>')
+    (evs.length ? parts.map(([name, f]) => { const l = evs.filter(f); return l.length ? `<div><p class="mono">${name}</p><ul class="items line">${l.map(e => `<li data-id="${esc(e.id)}" class="${d.ev?.[e.id] ? 'done' : isT && e.s != null && e.s <= nowMin() && nowMin() < e.s + e.m ? 'live' : ''}" style="--c:${cat(e.cat).c}"><span class="when">${e.s == null ? '' : time(e.s)}</span><i class="pt"></i><button class="t" ${A('ev', e.id + '|' + k)}><span>${esc(e.t)}</span>${e.s == null ? '' : `<small>${fmtDur(e.m)}</small>`}</button>${e.s == null ? '' : tick(d.ev?.[e.id], 'Done: ' + e.t, 'evdone', e.id)}</li>`).join('')}</ul></div>` : ''; }).join('') : '<p class="empty">Nothing planned yet.</p>')
     + `<div class="end" style="display:grid;gap:8px">${adder('q-plan', 'Add: lunch with Sam 1pm', 'plan') + guessLine('q-plan', k, true)}</div>`, 'c-plan o3');
 
   /* list */
@@ -244,7 +244,7 @@ function viewSetup() {
   const s = setup(), num = (id, l, min, max, step = 1) => `<label class="f">${l}<input id="s-${id}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" data-s="${id}" value="${s[id]}"></label>`, clockIn = (id, l) => `<label class="f">${l}<input id="s-${id}" type="time" data-s="${id}" value="${esc(s[id])}"></label>`;
   return `<div class="head"><h1>Setup</h1></div><div class="two">
   ${card('edit', 'You', '', `<label class="f">Your name<input id="s-name" maxlength="40" data-s="name" value="${esc(s.name)}"></label><div class="fields"><label class="f">Clock<select id="s-h24" data-s="h24"><option value="" ${s.h24 ? '' : 'selected'}>1:30pm</option><option value="1" ${s.h24 ? 'selected' : ''}>13:30</option></select></label><label class="f">Week starts on<select id="s-first" data-s="first"><option value="1" ${s.first ? 'selected' : ''}>Monday</option><option value="0" ${s.first ? '' : 'selected'}>Sunday</option></select></label></div>`)}
-  ${card('palette', 'Colors', '', `<p class="mute">One tap changes the whole planner.</p><div class="sw">${swatches()}</div>`)}
+  ${card('palette', 'Colors', '', `<p class="mute">One tap changes the whole planner.</p><div class="sw">${swatches()}</div><label class="check"><input type="checkbox" id="s-moving" ${FX.moving() ? 'checked' : ''}><span>Live background and icons<br><small class="mute">Only on this device. Turn off to save battery.</small></span></label>`)}
   ${card('year', 'Daily goals', '', `<div class="fields">${num('sleep', 'Hours of sleep', 1, 14, .5)}${num('steps', 'Steps', 0, 100000, 500)}${num('pages', 'Pages to read', 1, 500)}${num('moves', 'Workouts a week', 1, 21)}${num('km', 'Kilometres to walk', .5, 60, .5)}</div>`)}
   ${card('drop', 'Water', '', `<div class="fields">${num('waterL', 'Litres a day', .5, 6, .25)}${num('ml', 'Glass, ml', 50, 2000, 10)}${num('bottle', 'Bottle, ml', 50, 3000, 10)}${clockIn('up', 'Usually awake from')}${clockIn('down', 'Usually in bed by')}</div><p class="mute">The pace runs from waking up until an hour and a half before bed. Logging your exact wake-up time moves that day’s start.</p>`)}
   ${card('clock', 'Nudges', { on: 'on for this device', blocked: 'blocked' }[nudge.state] || 'off', `<p>Notifications that come only when something is still left to do.</p>${{ no: '<p class="mute">This browser cannot show notifications. On an iPhone, add ProdMaxx to the Home Screen first.</p>', blocked: '<p class="mute">Notifications are blocked. Allow them for ProdMaxx in your phone or browser settings, then come back.</p>', off: `<div class="row"><button class="btn go" ${A('nudgeon')}>${nudge.busy ? 'Turning on' : 'Turn on for this device'}</button></div>`, on: `<div class="row wrap"><button class="btn" ${A('nudgetest')}>Send a test</button><button class="btn" ${A('nudgeoff')}>Turn off here</button></div>` }[nudge.state]}${nudge.topics.map(t => `<label class="check"><input type="checkbox" id="s-n-${esc(t.id)}" data-n="${esc(t.id)}" ${s.nudges?.[t.id] === false ? '' : 'checked'}><span>${esc(t.name)}<br><small class="mute">${esc(t.about)}</small></span></label>`).join('')}`)}
@@ -260,7 +260,7 @@ function morph(a, b) {
   if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
   if (a.nodeType !== 1) return;
   const live = a === document.activeElement;
-  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === 'open' && a.nodeName === 'DETAILS')) a.removeAttribute(name);
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'data-away' && !(name === 'open' && a.nodeName === 'DETAILS')) a.removeAttribute(name);
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   if (a.nodeName === 'TEXTAREA') { if (!live && a.value !== b.value) a.value = b.value; return; }
   if (a.nodeName === 'INPUT') { if (!live && a.type !== 'file' && a.value !== b.value) a.value = b.value; return; }
@@ -303,7 +303,7 @@ function paint() {
   if (drawn && newView) scrollTo(0, 0);
   if (newView || (drawn !== sig && ui.view !== 'maps')) FX.enter($('#app'));
   if (drawn !== sig && ui.view === 'maps') { const t = $('.tree>div'); t ? FX.unfold(t.querySelectorAll('li>.row')) : FX.unfold(document.querySelectorAll('.hub .orb'), 45); }
-  drawn = sig; FX.count($('#app'));
+  drawn = sig; FX.count($('#app')); FX.watch($('#app'), ui.view === 'today' && viewed() === today() ? progress(today()).score : null);
   const run = fx; fx = []; run.forEach(f => f());
 }
 
@@ -512,6 +512,7 @@ document.addEventListener('change', async e => {
   const i = e.target, d = i.dataset;
   if (dlg.contains(i)) return syncForm();
   if (d.y) { const v = Math.min(+i.max, Math.max(+i.min, Math.round(+i.value) || cyc[d.y])); i.value = v; saveCyc({ [d.y]: v }); draw(); }
+  else if (i.id === 's-moving') FX.moving(i.checked);
   else if (d.n) S({ nudges: { [d.n]: i.checked } });
   else if (d.cat) S({ cats: { [d.cat]: i.value.trim() } });
   else if (d.s) {
