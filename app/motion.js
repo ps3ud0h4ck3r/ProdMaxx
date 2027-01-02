@@ -21,9 +21,10 @@ const FX = (() => {
     if (was && e.isIntersecting && !byScroll && on() && !still()) el.animate([{ opacity: .1, transform: 'translateY(50px) scale(.95)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: OUT });
   }), { rootMargin: '40px' }) : null;
   const eyed = new WeakSet(); let last = null;
+  const front = () => document.querySelector('dialog[open]') || document.body; // an open dialog covers the page, so light goes inside it
   const sparks = (x, y, n, far) => {
     for (let i = 0; i < n; i++) {
-      const s = document.createElement('i'), a = i / n * 2 * Math.PI + Math.random() * .6, r = far * (.55 + Math.random() * .45); s.className = 'fx-spark'; s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s);
+      const s = document.createElement('i'), a = i / n * 2 * Math.PI + Math.random() * .6, r = far * (.55 + Math.random() * .45); s.className = 'fx-spark'; s.style.left = x + 'px'; s.style.top = y + 'px'; front().append(s);
       s.animate([{ transform: 'translate(-50%,-50%)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r - far * .35}px) scale(.2)`, opacity: 0 }], { duration: 600 + Math.random() * 500, easing: OUT, fill: 'forwards' }).onfinish = () => s.remove();
     }
   };
@@ -68,11 +69,36 @@ const FX = (() => {
       if (on()) [...list].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(-26px) scale(.9)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 480, delay: step * i, easing: SPRING, fill: 'backwards' }));
     },
     pop(el, big = 1.18) { if (el && on()) el.animate([{ transform: 'scale(.7)' }, { transform: `scale(${big})`, offset: .55 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); },
+    // One of the four objects answers to progress.
+    stir(svg, id) {
+      if (!svg || !on() || !vis(svg.getBoundingClientRect())) return;
+      const r = svg.getBoundingClientRect(); this.pop(svg, 1.06); sparks(r.left + r.width / 2, r.top + r.height / 2, 14, 80);
+      if (id === 'write') svg.querySelector('.leaf').animate([{ transform: 'none', opacity: 1 }, { transform: 'scaleX(.05) skewY(-14deg)', opacity: 1, offset: .5 }, { transform: 'scaleX(-1)', opacity: 1, offset: .96 }, { transform: 'scaleX(-1)', opacity: 0 }], { duration: 760, easing: 'ease-in-out' });
+      if (id === 'reel') svg.querySelector('.turn4').animate([{ transform: 'none' }, { transform: 'rotate(2turn)' }], { duration: 1500, easing: OUT });
+      if (id === 'water') svg.querySelectorAll('.wv').forEach(w => w.animate([{ translate: '0 0' }, { translate: '0 -7px' }, { translate: '0 4px' }, { translate: '0 0' }], { duration: 1100, easing: 'ease-in-out' }));
+      if (id === 'walk') svg.querySelector('.me').animate([{ scale: 1 }, { scale: 1.7 }, { scale: 1 }], { duration: 900, delay: 500, easing: 'ease-in-out' });
+    },
+    // The four objects fly from the card to the ring, each lights its quarter, then the ring lets go of the light.
+    finish(el, from) {
+      if (!on()) return;
+      const ring = el.querySelector('.fin-ring'), rb = ring.getBoundingClientRect(), cx = rb.left + rb.width / 2, cy = rb.top + rb.height / 2, STEP = 260, FLY = 760;
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+      const parts = [...el.querySelectorAll('.fin-o')], segs = el.querySelectorAll('.seg4'), end = 250 + STEP * parts.length + FLY;
+      parts.forEach((o, i) => {
+        const b = o.getBoundingClientRect(), a = from[i], see = a && vis(a), dx = see ? a.left + a.width / 2 - b.left - b.width / 2 : cx - b.left - b.width / 2, dy = see ? a.top + a.height / 2 - b.top - b.height / 2 : innerHeight - b.top, s = see ? a.width / b.width : .4, delay = 250 + STEP * i;
+        o.animate([{ transform: `translate(${dx}px,${dy}px) scale(${s})`, opacity: see ? 1 : 0 }, { transform: `translate(${dx * .35}px,${dy * .35 - 60}px) scale(1.25) rotate(${i % 2 ? 9 : -9}deg)`, opacity: 1, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: FLY, delay, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' }).onfinish = () => { if (el.open) sparks(b.left + b.width / 2, b.top + b.height / 2, 9, 70); };
+        segs[i]?.animate([{ strokeDashoffset: 100, opacity: 0 }, { opacity: 1, offset: .05 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 620, delay: delay + FLY - 120, easing: OUT, fill: 'backwards' });
+      });
+      el.querySelectorAll('.fin-wave').forEach((w, i) => w.animate([{ transform: 'scale(1)', opacity: .9 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: 1300, delay: end + 260 + i * 200, easing: OUT }));
+      setTimeout(() => { if (el.open) { sparks(cx, cy, 46, Math.max(innerWidth, 620) * .5); try { navigator.vibrate?.([30, 50, 30, 50, 90]); } catch {} } }, end + 260);
+      el.querySelector('.fin-n').animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 640, delay: end + 200, easing: 'ease-out', fill: 'backwards' });
+      el.querySelectorAll('.fin-t>*').forEach((t, i) => t.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: end + 480 + i * 110, easing: OUT, fill: 'backwards' }));
+    },
     // A ring of light leaves the button that was tapped.
     burst(el) {
       if (!el || !on()) return;
       const r = el.getBoundingClientRect(), s = document.createElement('i'); s.className = 'fx-ring';
-      Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); document.body.append(s);
+      Object.assign(s.style, { left: r.left + r.width / 2 + 'px', top: r.top + r.height / 2 + 'px' }); front().append(s);
       s.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 }], { duration: 520, easing: OUT }).onfinish = () => s.remove();
       sparks(r.left + r.width / 2, r.top + r.height / 2, 12, 64);
     },

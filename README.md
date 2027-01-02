@@ -34,7 +34,15 @@ Each drink is one entry in its day, `drinks: { id: { ml, at } }`, so two devices
 - One missed day in any seven is forgiven. Two in a row start the count over.
 - Times, cues and small versions are in `settings.four`. A closed day has `shut` and `win`. A week's review is an item of kind `review`.
 
-On a phone, a row opens its own card and the other trackers wait behind one button. That is only CSS, at the end of `app/four.css`.
+`app/objects.js` draws the four objects: a book whose lines fill with the day's words and whose pages thicken with the whole book, a hill with a peg for each kilometre, a glass, and a film reel with a frame for each step. Untouched ones are grey. Their colors come from the look, in `app/four.css`, so a new look needs nothing extra.
+
+When the last of the four is done, the objects fly to one ring and close it. That plays once a day on each device (`prodmaxx-finish` in its storage), waits for an open dialog, and can be played again from the card.
+
+On a phone, an object opens its own card and the other trackers wait behind one button. That is only CSS, at the end of `app/four.css`.
+
+## Covers
+
+`app/cover.js` puts a picture on the book and on each goal on the Year page. Without a photo it draws a place with a road that lights up with progress, always the same hills for the same goal. A photo is shrunk on the device to about 200 KB and saved as its own item, `pic-<id of the goal or book>`, so it syncs and is in backups.
 
 ## Motion
 

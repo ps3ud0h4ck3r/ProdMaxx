@@ -65,7 +65,12 @@ const Four = app => {
   }
 
   /* ---------- the card ---------- */
-  const R = 2 * Math.PI * 20;
+  // A reel has no amount, so its object shows the steps of the one closest to done.
+  const stepsOf = (k, m) => m === 2 ? 4 : k !== today() ? 0 : (({ ready, near }) => ready ? 3 : near ? near.st : 0)(readyReel());
+  function object(id, k, m, u = '') {
+    const p = part(k, id), fr = p?.[1] ? p[0] / p[1] : 0;
+    return id === 'write' ? Objects.book(fr, book.whole(), u) : id === 'walk' ? Objects.route(fr, goalKm(), u) : id === 'water' ? Objects.glass(fr, u) : Objects.reel(stepsOf(k, m), u);
+  }
   const reviewDay = () => { const t = today(), ws = weekStart(t, setup().first), last = addDays(ws, 6), prev = addDays(ws, -7); return t === last && nowMin() >= 1020 && ws <= t && last >= from() && !Store.get('review-' + ws) ? ws : t === ws && addDays(prev, 6) >= from() && !Store.get('review-' + prev) ? prev : null; };
   function row(id, k, m) {
     const p = part(k, id), past = k <= today(), fr = p?.[1] ? Math.min(1, p[0] / p[1]) : 0, min = id === 'reel' ? 0 : plan(id).min / (p?.[1] || 1), done = m === 2, U = unit();
@@ -74,7 +79,7 @@ const Four = app => {
       : id === 'walk' ? `${km(p[0] * 1000)} of ${km(p[1] * 1000)} km` : id === 'water' ? `${litres(p[0] * 1000)} of ${litres(p[1] * 1000)} L`
         : off ? `Starts ${fmtDay(setup().reelFrom, today())}` : done ? 'Posted' : k === today() ? (({ ready, near }) => ready ? 'Ready to post' : near ? `${TODO[near.st]} next` : 'No idea lined up')(readyReel()) : 'Not posted';
     const [label, a, x] = action(id, k), on = ui4.open === id;
-    return `<li class="${done ? 'full' : m === 1 ? 'some' : ''}" id="four-${id}"><button class="f4" aria-expanded="${on}" aria-label="${NAME[id]}: ${esc(says)}. Show details" ${A('fouropen', id)}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle class="arc" cx="24" cy="24" r="20" stroke="${fr ? 'var(--acc)' : 'none'}" stroke-dasharray="${R}" stroke-dashoffset="${R * (1 - fr)}" transform="rotate(-90 24 24)"/>${min > 0 && min < 1 && !off ? `<circle class="pip" cx="24" cy="4" r="1.800" transform="rotate(${min * 360} 24 24)"/>` : ''}</svg>${ic(done ? 'check' : ICONS[id])}<span><b>${NAME[id]}</b><small>${esc(says)}</small>${cue ? `<small class="cue">${esc(cue)}</small>` : m === 1 ? '<small class="cue">counts already</small>' : ''}</span></button>${past && !done ? `<button class="btn" aria-label="${NAME[id]}: ${esc(label)}" ${A(a, x)}>${a === 'drank' ? ic('plus') : ''}${esc(label)}</button>` : ''}</li>`;
+    return `<li class="${done ? 'full' : m === 1 ? 'some' : ''}" id="four-${id}"><button class="f4" aria-expanded="${on}" aria-label="${NAME[id]}: ${esc(says)}. Show details" ${A('fouropen', id)}>${object(id, k, m)}<i class="f4-ok">${ic('check')}</i><i class="f4-bar"><i style="transform:scaleX(${id === 'reel' ? stepsOf(k, m) / 4 : fr.toFixed(3)})"></i>${min > 0 && min < 1 && !off ? `<u style="left:${(min * 100).toFixed(1)}%"></u>` : ''}</i><span><b>${NAME[id]}</b><small>${esc(says)}</small>${cue ? `<small class="cue">${esc(cue)}</small>` : m === 1 ? '<small class="cue">counts already</small>' : ''}</span></button>${past && !done ? `<button class="btn" aria-label="${NAME[id]}: ${esc(label)}" ${A(a, x)}>${a === 'drank' ? ic('plus') : ''}${esc(label)}</button>` : ''}</li>`;
   }
   const ui4 = { open: null, more: false, week: 0 };
   function say(m, r) {
@@ -88,20 +93,44 @@ const Four = app => {
   }
   function onToday(k) {
     const m = marks(k), r = run(), t = today(), isT = k === t, wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), rv = isT && reviewDay(), ch = Store.get('review-' + addDays(weekStart(k, setup().first), -7))?.change;
-    const more = `<div class="row wrap">${rv ? `<button class="btn go" ${A('week', rv)}>Review your week</button>` : `<button class="btn" ${A('week', weekStart(k, setup().first))}>See the week</button>`}${isT && t >= from() && (day(k).shut || nowMin() >= 1020) ? `<button class="btn" ${A('shutday', k)}>${ic('moon')}${day(k).shut ? 'Day closed' : 'Close the day'}</button>` : ''}</div>`;
-    if (isT) cheer(m);
+    const more = `<div class="row wrap">${rv ? `<button class="btn go" ${A('week', rv)}>Review your week</button>` : `<button class="btn" ${A('week', weekStart(k, setup().first))}>See the week</button>`}${isT && t >= from() && (day(k).shut || nowMin() >= 1020) ? `<button class="btn" ${A('shutday', k)}>${ic('moon')}${day(k).shut ? 'Day closed' : 'Close the day'}</button>` : ''}${isT && allDone(m) ? `<button class="btn" ${A('finish')}>${ic('star')}Play the finish</button>` : ''}</div>`;
+    stir(k, m); if (isT) cheer(m);
     return `<section class="card c-four o2" id="four"><div class="top"><span class="tile i-chain">${ic('chain')}</span><h2>Daily 4</h2>${r.n ? `<span class="mono"><span data-n="${r.n}">${r.n}</span> day${r.n === 1 ? '' : 's'} kept</span>` : ''}<button class="ib sm" aria-label="Choose times and small versions" title="Choose times and small versions" ${A('fourplan')}>${ic('setup')}</button></div>
       ${ch ? `<p class="f4-ch"><span class="mono">This week’s change</span>${esc(ch)}</p>` : ''}
       <ul class="f4s">${FOUR_IDS.map((id, i) => row(id, k, m[i])).join('')}</ul>
       <div class="f4-end"><p>${isT ? say(m, r) : k > t ? 'Still ahead.' : day(k).light ? 'A light day. Your run was safe.' : fourKept(m) ? 'This day counted.' : k < from() ? 'Before your start.' : 'This day did not count. You can still log what you did.'}</p><div class="f4-days">${wk.map(x => { const q = x > t || x < from() ? [null, null, null, null] : marks(x); return `<button class="${x === k ? 'now' : ''}" aria-label="${fmtDay(x, t)}: ${sayDay(q) || 'not asked for'}" ${A('goto', x)}>${stamp(q)}${DAYS[dow(x)][0]}</button>`; }).join('')}</div>${more}</div>
       ${isT && t < from() && !planned() ? `<button class="btn go" ${A('fourplan')}>${ic('clock')}Choose my times</button>` : ''}</section>`;
   }
-  // When the last of the four is done, each ring answers in turn.
-  let last = null;
-  function cheer(m) {
-    const now = m.join(), full = m.some(x => x != null) && m.every(x => x == null || x === 2) && m.filter(x => x === 2).length > 1, was = last; last = now;
-    if (full && was != null && was !== now) after(() => FOUR_IDS.forEach((id, i) => setTimeout(() => { const el = document.querySelector(`#four-${id} svg`); if (el) { FX.burst(el); FX.pop(el.parentElement); } }, 140 * i)));
+  const show = id => document.querySelector({ write: '.c-book', walk: '.c-walk,.c-move', water: '.c-water', reel: '.c-reel' }[id])?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  // An object answers when its number goes up: a page turns, the reel spins, and a light leaves it.
+  let held = null;
+  function stir(k, m) {
+    const now = Object.fromEntries(FOUR_IDS.map((id, i) => [id, id === 'reel' ? stepsOf(k, m[i]) : part(k, id)?.[0] || 0])), was = held; held = { k, now };
+    const up = was?.k === k ? FOUR_IDS.filter(id => now[id] > was.now[id]) : [];
+    if (up.length) after(() => up.forEach(id => FX.stir(document.querySelector(`#four-${id} .obj`), id)));
   }
+
+  /* ---------- the finish: when the last of the four is done ---------- */
+  const SEEN = 'prodmaxx-finish', fin = document.getElementById('finish');
+  const allDone = m => m.filter(x => x === 2).length > 1 && m.every(x => x == null || x === 2);
+  const amount = (id, k) => { const p = part(k, id); return id === 'reel' ? '1 reel posted' : id === 'write' ? count(p[0], unit().slice(0, -1)) : id === 'walk' ? `${km(p[0] * 1000)} km` : `${litres(p[0] * 1000)} L`; };
+  // Plays once a day on each device. It waits for any open dialog, and for the page to be looked at.
+  function cheer(m) {
+    const t = today(); let was; try { was = localStorage.getItem(SEEN); } catch {}
+    if (!allDone(m) || was === t || cheer.did === t || document.hidden || document.querySelector('dialog[open]')) return;
+    after(() => { if (document.querySelector('dialog[open]') || cheer.did === t || !allDone(marks(t))) return; cheer.did = t; try { localStorage.setItem(SEEN, t); } catch {} setTimeout(finish, 450); });
+  }
+  function finish() {
+    const t = today(), m = marks(t), ids = FOUR_IDS.filter((_, i) => m[i] === 2), n = run().n, q = 100 / ids.length;
+    if (fin.open || document.querySelector('dialog[open]')) { if (!fin.open) { cheer.did = null; try { localStorage.removeItem(SEEN); } catch {} } return; }
+    const at = ids.map((_, i) => (i + .5) / ids.length * 2 * Math.PI - Math.PI / 2), from = ids.map(id => document.querySelector(`#four-${id} .obj`)?.getBoundingClientRect());
+    fin.innerHTML = `<div class="embers" aria-hidden="true">${FX.embers(16)}</div><div class="fin" tabindex="-1" autofocus><div class="fin-ring"><i class="fin-wave"></i><i class="fin-wave"></i><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56"/>${ids.map((_, i) => { const p = a => `${(60 + 56 * Math.cos(a)).toFixed(2)} ${(60 + 56 * Math.sin(a)).toFixed(2)}`, a = i * q / 50 * Math.PI - Math.PI / 2; return `<path class="seg4" pathLength="100" fill="none" stroke-width="5" d="M${p(a)}A56 56 0 ${q > 50 ? 1 : 0} 1 ${p(a + q / 50 * Math.PI)}"/>`; }).join('')}</svg>
+      <div class="fin-n"><b>${n}</b><span class="mono">day${n === 1 ? '' : 's'} kept</span></div>${ids.map((id, i) => `<div class="fin-o" style="left:${(50 + 55 * Math.cos(at[i])).toFixed(1)}%;top:${(50 + 55 * Math.sin(at[i])).toFixed(1)}%">${object(id, t, 2, '-f')}</div>`).join('')}</div>
+      <div class="fin-t" style="display:grid;gap:14px;justify-items:center"><h2>${ids.length === 4 ? 'All four done' : 'All done'}</h2><p class="fin-f mono">${ids.map(id => `<span>${amount(id, t)}</span>`).join('')}</p><p>${n === 1 ? 'Your run starts here.' : 'The rest of the day is yours.'}</p><button class="btn go" ${A('finclose')}>Done</button></div></div>`;
+    fin.showModal(); FX.finish(fin, from);
+  }
+  fin.addEventListener('close', () => { fin.innerHTML = ''; draw(); });
+  document.addEventListener('close', e => { if (e.target !== fin) draw(); }, true); // a finish may have waited for this dialog
 
   // The day card's words and buttons.
   function hero(k, usual) {
@@ -166,8 +195,8 @@ const Four = app => {
     onToday, hero, view, marks, run,
     get open() { return ui4.open; }, get more() { return ui4.more; },
     DO: {
-      fourplan: planForm, shutday(x) { shutForm(x || today()); },
-      fouropen(x) { if (innerWidth <= 700) { ui4.open = ui4.open === x ? null : x; return; } document.querySelector({ write: '.c-book', walk: '.c-walk,.c-move', water: '.c-water', reel: '.c-reel' }[x])?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
+      fourplan: planForm, finish, finclose() { fin.close(); }, shutday(x) { shutForm(x || today()); },
+      fouropen(x) { if (innerWidth <= 700) { ui4.open = ui4.open === x ? null : x; if (ui4.open) after(() => show(x)); return; } show(x); },
       fourmore() { ui4.more = !ui4.more; },
       week(x) { ui4.week = x === weekStart(today(), setup().first) ? 0 : x; location.hash = 'week'; },
       weekgo(x) { const w = weekStart(today(), setup().first), n = addDays(ui4.week || w, +x); if (n <= w) ui4.week = n === w ? 0 : n; },
