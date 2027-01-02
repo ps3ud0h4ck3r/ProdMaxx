@@ -286,8 +286,15 @@ function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { qu
 const lookNow = () => LOOKS.some(l => l[0] === setup().look) ? setup().look : 'ember';
 const swatches = () => LOOKS.map(([id, n, a, b]) => `<button aria-label="${n}" title="${n}" aria-pressed="${lookNow() === id}" ${A('look', id)}><i style="--k:${a};--v:${b}"></i></button>`).join('');
 function put(el, html) { const b = document.createElement('div'); b.innerHTML = html; kids(el, b); }
+// The opening stays until the page is complete: the newest data, or the copy on this device when the server is slow, and the fonts.
+let settling = null;
+function settle(st) {
+  if (st === 'opening') { settling ||= setTimeout(() => Opening.ready(), 5000); return; }
+  clearTimeout(settling); Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 3000))]).then(() => requestAnimationFrame(() => Opening.ready()));
+}
+Opening.show = () => { drawn = null; draw(); };
 function paint() {
-  document.documentElement.dataset.look = lookNow(); FX.tint(lookNow());
+  if (Store.shown && Store.status !== 'opening' || Store.get('settings')) { document.documentElement.dataset.look = lookNow(); Opening.keep(lookNow()); } FX.tint(document.documentElement.dataset.look || 'ember');
   const st = Store.status, d = new Date();
   $('#status').textContent = st === 'device' ? 'This device' : st === 'opening' ? '' : st === 'late' ? 'Offline' : st === 'signin' ? 'Signed out' : Store.saving ? 'Saving' : 'Saved';
   $('#clock').textContent = time(nowMin()); $('#date').textContent = `${DAYS[d.getDay()].slice(0, 3)} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
@@ -303,6 +310,7 @@ function paint() {
   if (g && drawn !== sig && (newView || !ui.kept)) g.scrollTop = Math.max(390, Math.min(nowMin() - 90, 840)) / 60 * 56;
   ui.kept = !!g;
   if (drawn && newView) scrollTo(0, 0);
+  if (Opening.on) { settle(st); return; } // the page arrives once the opening has left
   if (newView || (drawn !== sig && ui.view !== 'maps')) FX.enter($('#app'));
   if (drawn !== sig && ui.view === 'maps') { const t = $('.tree>div'); t ? FX.unfold(t.querySelectorAll('li>.row')) : FX.unfold(document.querySelectorAll('.hub .orb'), 45); }
   drawn = sig; FX.count($('#app')); FX.watch($('#app'), ui.view === 'today' && viewed() === today() ? progress(today()).score : null);
