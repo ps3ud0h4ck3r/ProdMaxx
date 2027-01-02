@@ -1,13 +1,14 @@
 /* The Daily 4, the week and closing the day. */
 .c-four{grid-column:1/-1}
 .f4s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.f4s li{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 10px;border-radius:20px;background:color-mix(in srgb,var(--lift) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);transition:background .4s,box-shadow .4s}
-.f4s .full{background:color-mix(in srgb,var(--acc) 17%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 50%,transparent)}
-.f4{flex:1;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;min-height:56px;border-radius:14px}
-.f4>svg:first-child{grid-area:1/1;width:52px;height:52px;fill:none;stroke:var(--line);stroke-width:4;overflow:visible}.f4 .pip{fill:var(--ink);stroke:var(--card);stroke-width:1.2}
-.f4>.i{grid-area:1/1;justify-self:center;color:var(--mid)}.full .f4>.i{color:var(--acc);stroke-width:2.6}
-.f4 span{display:grid;line-height:1.3}.f4 b{font:800 23px/1.05 var(--h);text-transform:uppercase}.f4 small{overflow-wrap:anywhere}.f4 .cue{color:var(--ink);font-weight:500}
-.f4s .btn{padding:0 14px;gap:5px;flex:none;white-space:nowrap}.f4s .btn .i{width:16px;height:16px}
+.f4s li{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:22px;background:radial-gradient(90% 60% at 50% 30%,color-mix(in srgb,var(--lift) 90%,transparent),color-mix(in srgb,var(--lift) 45%,transparent));box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .5s}
+.f4s li.full{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+.f4{position:relative;flex:1;display:flex;flex-direction:column;gap:10px;border-radius:14px}.f4>*{position:relative}
+.f4::before{content:"";position:absolute;inset:-12px -12px auto;height:170px;border-radius:22px;opacity:0;background:radial-gradient(62% 62% at 50% 46%,color-mix(in srgb,var(--acc) 34%,transparent) 0%,color-mix(in srgb,var(--acc) 28%,transparent) 22%,color-mix(in srgb,var(--acc) 17%,transparent) 44%,color-mix(in srgb,var(--acc) 7%,transparent) 66%,color-mix(in srgb,var(--acc) 1.5%,transparent) 86%,transparent 100%);transition:opacity .8s}li.some .f4::before{opacity:.5}li.full .f4::before{opacity:1}
+.f4 span{display:grid;line-height:1.3}.f4 b{font:800 26px/1.05 var(--h);text-transform:uppercase}.f4 small{overflow-wrap:anywhere}.f4 .cue{color:var(--ink);font-weight:500}
+.f4-bar{display:block;height:4px;border-radius:2px;background:var(--line)}.f4-bar>i{display:block;height:100%;border-radius:2px;background:var(--acc);transform-origin:0 50%;transition:transform .9s var(--out)}.f4-bar u{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.f4 .f4-ok{position:absolute;right:0;top:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--on);scale:0;transition:scale .4s .5s var(--spring)}li.full .f4-ok{scale:1}.f4-ok .i{width:16px;height:16px;stroke-width:3}
+.f4s .btn{padding:0 10px;gap:5px;text-align:center}.f4s .btn .i{width:16px;height:16px}
 .f4-end{display:flex;align-items:center;gap:16px 28px;flex-wrap:wrap}.f4-end p{flex:1 1 260px;font-weight:500}
 .f4-days{display:flex;gap:6px}.f4-days button{display:grid;justify-items:center;gap:3px;min-width:44px;padding:4px 0;border-radius:12px;font:500 13px var(--m);color:var(--mute)}.f4-days .now{background:var(--lift);color:var(--ink)}
 .stamp{fill:none;flex:none}.stamp circle{stroke:var(--line);stroke-width:3.4;stroke-dasharray:10.6 60;transition:stroke .4s,stroke-width .4s}.stamp .m2{stroke:var(--acc)}.stamp .m1{stroke:var(--mid);stroke-width:1.6}.stamp .mx{opacity:.35}.stamp path{stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -23,9 +24,46 @@
 .now-do{font:800 30px/1 var(--h);text-transform:uppercase;overflow-wrap:anywhere}
 .f4-fold{display:none}#gear,.addtab{display:none}
 
+/* The objects. Untouched ones are stone, and color comes in with the first bit of progress. */
+.obj{display:block;width:100%;max-width:210px;margin:0 auto;overflow:visible;--pg:color-mix(in srgb,var(--acc) 7%,#fffaf3);--pg3:color-mix(in srgb,var(--acc) 22%,#b9ada2);--ink2:#241a15;--film:#1d1917;--edge:color-mix(in srgb,var(--ink) 34%,transparent);
+  --dull:color-mix(in srgb,var(--acc) 14%,#8b837d);--o1:color-mix(in srgb,var(--dull) 78%,#fff);--o2:var(--dull);--o3:color-mix(in srgb,var(--dull) 52%,#000);
+  --g0:color-mix(in srgb,var(--dull) 86%,#fff);--g1:color-mix(in srgb,var(--dull) 62%,#000);--g2:color-mix(in srgb,var(--dull) 48%,#000);--g3:color-mix(in srgb,var(--dull) 36%,#000);--g4:color-mix(in srgb,var(--dull) 26%,#000)}
+.obj:is(.on,.full){--o1:color-mix(in srgb,var(--acc) 58%,#fff);--o2:var(--acc);--o3:color-mix(in srgb,var(--acc) 48%,#000);--dull:color-mix(in srgb,var(--acc) 34%,#8b7f78)}
+.obj .shine{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;opacity:.45}
+.leafs{fill:var(--pg);stroke:var(--pg3);stroke-width:.6;transition:opacity .6s}.leafs.none{opacity:0}.fold{stroke:var(--pg3);stroke-width:1.2}
+.rule,.ink{fill:none;stroke-width:3;stroke-linecap:round}.rule{stroke:var(--pg3);opacity:.35}.ink{stroke:color-mix(in srgb,var(--acc) 62%,#2a1a12);stroke-width:3.4;stroke-dasharray:100 400;transition:stroke-dashoffset .9s var(--out)}
+.leaf{opacity:0;transform-origin:80px 60px}.pen{transition:transform .9s var(--out)}.o-write:not(.on) .pen{opacity:0}
+.way,.lit4{fill:none;stroke-linecap:round;stroke-width:5}.way{stroke:color-mix(in srgb,var(--pg) 42%,var(--g2))}.lit4{stroke:var(--o2);stroke-dasharray:100 400;transition:stroke-dashoffset 1.4s var(--out);filter:drop-shadow(0 0 3px var(--acc))}
+.obj:not(.on,.full) .lit4,.o-walk:not(.on) .me{opacity:0}.peg{fill:var(--g3);stroke:var(--pg);stroke-width:1.1;transition:fill .4s .6s}.peg.y{fill:#fff;stroke:var(--o2)}.me{offset-rotate:0deg;transition:offset-distance 1.4s var(--out)}.peg{offset-rotate:0deg}.halo{fill:var(--acc);opacity:.35;transform-box:fill-box;transform-origin:center}
+.flag{transform-origin:90px 10px;transition:transform .9s .7s var(--spring),opacity .3s .7s}.o-walk:not(.full) .flag{transform:translateY(12px) scale(.55,.7);opacity:.55}
+.cup{fill:color-mix(in srgb,var(--ink) 7%,transparent);stroke:color-mix(in srgb,var(--ink) 38%,transparent);stroke-width:1.4}.rim{fill:none;stroke:color-mix(in srgb,var(--ink) 62%,transparent);stroke-width:1.6}.pool{fill:var(--acc);opacity:.12}.o-water.full .pool{opacity:.4}
+.fr{fill:#ffffff24;transition:fill .5s}.fr.y{fill:var(--o2)}.wound{fill:color-mix(in srgb,var(--o3) 55%,#000);stroke:var(--o3);stroke-width:3;transform-origin:64px 54px;transition:transform 1s var(--out)}.hole{fill:none;stroke:#0006;stroke-width:1.2}.turn4{transform-origin:64px 54px}
+@media(prefers-reduced-motion:no-preference){html:not([data-still]){
+  .on .nib{animation:scribe 2.6s ease-in-out infinite var(--go,running)}.o-walk .halo{animation:ping4 2.4s var(--out) infinite var(--go,running)}
+  .wv{animation:flow4 2.8s linear infinite var(--go,running)}.wv.far{animation:flow4 4.3s linear infinite reverse var(--go,running)}
+  .on .turn4{animation:turn 9s linear infinite var(--go,running)}.full .turn4{animation:turn 2.8s linear infinite var(--go,running)}
+  .full .flag{animation:wave4 2.2s ease-in-out 1.7s infinite alternate var(--go,running)}
+}}
+@keyframes scribe{0%,100%{transform:none}30%{transform:translate(1.5px,-2px) rotate(3deg)}60%{transform:translate(-1px,-1px) rotate(-2deg)}}
+@keyframes ping4{from{transform:scale(.5);opacity:.7}to{transform:scale(1.7);opacity:0}}
+@keyframes flow4{to{transform:translateX(-52px)}}
+@keyframes wave4{from{transform:skewY(-4deg) scaleX(1.03)}to{transform:skewY(5deg) scaleX(.94)}}
+
+/* The finish: the four objects leave the card, land on one ring and close it. */
+#finish{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;overflow:hidden;display:none;place-items:center;animation:none;--go:running;color:var(--ink);background:var(--grain,none) 0 0/96px,radial-gradient(80vmax 80vmax at 50% 44%,color-mix(in srgb,var(--acc) 34%,var(--bg)) 0%,color-mix(in srgb,var(--acc) 30%,var(--bg)) 12%,color-mix(in srgb,var(--acc) 22%,var(--bg)) 26%,color-mix(in srgb,var(--acc) 13%,var(--bg)) 42%,color-mix(in srgb,var(--acc) 6%,var(--bg)) 58%,color-mix(in srgb,var(--acc) 2%,var(--bg)) 76%,var(--bg) 92%)}
+#finish[open]{display:grid}#finish::backdrop{background:none;backdrop-filter:none}#finish .embers{inset:0}
+.fin{position:relative;display:grid;justify-items:center;gap:clamp(18px,4vh,36px);padding:20px;text-align:center;--d:min(360px,72vw,46vh);outline:0}
+.fin-ring{position:relative;width:var(--d);height:var(--d);margin:calc(var(--d)*.13) calc(var(--d)*.16)}.fin-ring>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fin-ring>svg circle{fill:none;stroke-width:5;stroke:color-mix(in srgb,var(--ink) 14%,transparent)}.fin-ring>svg .seg4{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:100 400;filter:drop-shadow(0 0 6px var(--acc))}
+.fin-n{position:absolute;inset:0;display:grid;place-content:center;gap:6px}.fin-n b{font:800 calc(var(--d)*.34)/.8 var(--h)}
+.fin-o{position:absolute;width:calc(var(--d)*.46);translate:-50% -50%;filter:drop-shadow(0 10px 18px #0006)}.fin-o .obj{max-width:none}
+.fin h2{font-size:clamp(46px,13vw,84px);line-height:.88}.fin p{max-width:60ch;font-weight:500}.fin-f{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}.fin .btn{min-width:180px;min-height:52px;border-radius:26px}
+.fin-wave{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 3px var(--acc),0 0 60px var(--acc);opacity:0;pointer-events:none}
+@media(max-height:520px){.fin{grid-template-columns:auto auto;align-items:center;text-align:start;justify-items:start;--d:min(240px,62vh)}}
+
 @media(max-width:1180px){.f4s{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
-  .f4s{grid-template-columns:minmax(0,1fr);gap:8px}.f4s li{padding:8px 10px 8px 8px}.f4-days{width:100%;justify-content:space-between;gap:2px}.f4-days button{min-width:0;flex:1}
+  .f4s{gap:10px}.f4-days{width:100%;justify-content:space-between;gap:2px}.f4-days button{min-width:0;flex:1}
   .f4-set .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.f4-set .fields label:last-child{grid-column:1/-1}
   /* Today is short: a Daily 4 row opens its own card, and the other trackers wait behind one button. */
   .bento>:is(.c-book,.c-walk,.c-water,.c-reel){display:none;order:2}

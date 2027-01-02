@@ -91,13 +91,26 @@ const Book = app => {
   }
   document.addEventListener('pointermove', point); document.addEventListener('pointerdown', point);
 
+  // The stops on the way: quarters of the book, then the draft, then the days for revising.
+  function stops(b, wrote) {
+    const l = track(b, wrote), T = today(), have = b.have || 0, out = [], U = unit(b, 2);
+    const add = (name, want, last) => {
+      const hit = have >= want ? b.from : l.find(x => x.w != null && x.w >= want)?.k, by = last || l.find(x => x.p >= want - .01)?.k || bookDraftBy(b);
+      out.push({ name, want, hit, by });
+    };
+    [['A quarter', .25], ['Halfway', .5], ['Three quarters', .75]].forEach(([n, q]) => add(n, b.goal * q)); add('Draft finished', b.goal, bookDraftBy(b));
+    const now = l.filter(x => x.w != null).at(-1)?.w ?? have, next = out.findIndex(x => !x.hit);
+    const li = (cls, name, small) => `<li class="${cls}"><i>${cls === 'y' ? ic('check') : ''}</i><div><b>${name}</b><small>${small}</small></div></li>`;
+    return `<ol class="way4">${out.map((x, i) => li(x.hit ? 'y' : i === next ? 'next' : '', x.name, x.hit ? `${num(x.want)} ${U}` : i === next ? `${num(x.want - now)} ${unit(b, Math.ceil(x.want - now))} to go, ${x.by < T ? `planned for ${short(x.by)}` : `by ${short(x.by)}`}` : `${num(x.want)} ${U} by ${short(x.by)}`)).join('')}${b.rev ? li(next < 0 && T > b.due ? 'y' : next < 0 ? 'next' : '', 'Revised', `by ${short(b.due)}`) : ''}</ol>`;
+  }
+
   function onYear(y) {
     const b = active(), T = today();
-    if (!b) return y === Math.max(2027, +T.slice(0, 4)) ? intro('') : '';
+    if (!b) return y === Math.max(2027, +T.slice(0, 4)) ? `<section class="card cv-card cv-wide">${Cover.view(app, { id: 'book', title: 'Your book', over: '<span class="tag">Book</span>', pct: 0, steps: 4, book: true, fixed: true })}<div class="cv-body"><div class="row wrap"><p class="grow" style="flex-basis:260px">Say how long it will be and when it should be done. You get a target for each day, and the road lights up as you write.</p><button class="btn go" ${A('bookset')}>Set up my book</button></div></div></section>` : '';
     if (y < +b.from.slice(0, 4) || y > +b.due.slice(0, 4)) return '';
     const wrote = wroteIn(b), s = bookStand(b, wrote, T, T), fin = s.state === 'on' || s.state === 'off' ? bookFinish(b, wrote, T) : null, U = unit(b, 2);
     const facts = [['Written', num(s.total)], ['To go', num(s.left)], ['Writing days left', num(bookDays(b, T, s.end))]];
-    return card('edit', b.t ? esc(b.t) : 'Your book', `${Math.floor(pct(s.total, b.goal))}%`, `<div class="bk-f">${facts.map(([l, v]) => `<div><b class="disp">${v}</b><span class="mono">${l}</span></div>`).join('')}</div>${chart(b, wrote)}<p>${line(b, s, T)}</p>${fin ? `<p class="mute">At the pace of your last two weeks, the draft is done around ${fmtDay(fin, T)}.</p>` : ''}<p class="mute">${num(b.goal)} ${U}, draft by ${short(s.end)}${b.rev ? `, then ${count(b.rev)} to revise until ${short(b.due)}` : ', with no days set aside for revising'}.${b.ch ? ` ${chapter(b, s)}.` : ''}</p><div class="row wrap"><button class="btn" ${A('bookset', b.id)}>Change the plan</button></div>`);
+    return `<section class="card cv-card cv-wide">${Cover.view(app, { id: b.id, title: b.t || 'Your book', over: `<span class="tag">Book</span><span class="mono">draft by ${short(s.end)}</span>`, pct: pct(s.total, b.goal), steps: 4, book: true })}<div class="cv-body cv-two">${stops(b, wrote)}<div class="cv-rest"><div class="bk-f">${facts.map(([l, v]) => `<div><b class="disp">${v}</b><span class="mono">${l}</span></div>`).join('')}</div>${chart(b, wrote)}<p>${line(b, s, T)}</p>${fin ? `<p class="mute">At the pace of your last two weeks, the draft is done around ${fmtDay(fin, T)}.</p>` : ''}<p class="mute">${num(b.goal)} ${U}, draft by ${short(s.end)}${b.rev ? `, then ${count(b.rev)} to revise until ${short(b.due)}` : ', with no days set aside for revising'}.${b.ch ? ` ${chapter(b, s)}.` : ''}</p><div class="row wrap"><button class="btn" ${A('bookset', b.id)}>Change the plan</button></div></div></div></section>`;
   }
 
   /* ---------- forms ---------- */
@@ -113,7 +126,7 @@ const Book = app => {
       <details><summary>Revising, chapters and days off</summary><div style="display:grid;gap:14px"><div class="fields">${F('rev', 'Days kept at the end for revising', b.rev, 'number', 'min="0" max="365" inputmode="numeric"')}${F('ch', 'Chapters (optional)', b.ch || '', 'number', 'min="1" max="200" inputmode="numeric"')}${F('from', 'Start writing on', b.from, 'date', 'required')}</div><p class="mute">Which days do you write? Leave all off for every day.</p>${dowPick(b.days)}</div></details>
       <p class="hint" id="bookhint" aria-live="polite"></p>`, f => {
       const v = read(f); act(id ? 'Book plan updated' : 'Your book is set up', () => id ? Store.patch(id, v) : Store.set(uid('book'), { k: 'book', at: Date.now(), ...v }));
-    }, id && (() => act('Book tracker deleted', () => Store.del(id))));
+    }, id && (() => act('Book tracker deleted', () => { Store.del(id); if (Store.get('pic-' + id)) Store.del('pic-' + id); })));
     const f = dlg.querySelector('form'), hint = f.querySelector('#bookhint');
     const check = () => {
       const v = read(new FormData(f)), wrote = id ? wroteIn({ id }) : {}; let bad = '', text = 'Not sure of the length? A rough guess is fine. You can change it any time.';
@@ -145,8 +158,9 @@ const Book = app => {
   const words = b => { if (seen?.id !== b.id) { seen = { id: b.id, w: wroteIn(b) }; queueMicrotask(() => { seen = null; }); } return seen.w; };
   function part(k) { const b = active(); if (!b || k < b.from || k > bookDraftBy(b)) return null; const w = words(b), s = bookStand(b, w, k, today()); return s.target ? [s.done, s.target] : null; }
 
+  const whole = () => { const b = active(); return b ? ((b.have || 0) + Object.values(words(b)).reduce((x, y) => x + y, 0)) / b.goal : 0; };
   return {
-    part, active, wrote: k => { const b = active(); return b ? words(b)[k] || 0 : 0; },
+    part, active, whole, wrote: k => { const b = active(); return b ? words(b)[k] || 0 : 0; },
     onToday, onYear, add,
     unit: () => unit(active() || {}, 2),
     DO: {
