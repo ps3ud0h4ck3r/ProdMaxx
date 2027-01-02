@@ -278,8 +278,8 @@ function kids(a, b) {
   }
   while (x) { const z = x.nextSibling; x.remove(); x = z; }
 }
-const VIEWS = { today: viewToday, calendar: viewCalendar, year: viewYear, maps: viewMaps, notes: viewNotes, setup: viewSetup, reels: () => reels.view(), week: () => four.view() };
-const UNDER = { reels: 'today', week: 'today' }; // pages without a tab of their own, and the tab they belong to
+const VIEWS = { today: viewToday, calendar: viewCalendar, year: viewYear, maps: viewMaps, notes: viewNotes, setup: viewSetup, reels: () => reels.view(), week: () => four.view(), walks: () => diary.view() };
+const UNDER = { reels: 'today', week: 'today', walks: 'today' }; // pages without a tab of their own, and the tab they belong to
 let queued = false, drawn = null, fx = [];
 const after = fn => { fx.push(fn); draw(); }; // runs once the page shows the change
 function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }
@@ -461,7 +461,9 @@ const DO = {
   },
   signin() { location.reload(); },
 };
-const walks = Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setup, card });
+const walks = Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setup, card, done: k => diary.soon(k) });
+const diary = Diary({ Store, walks, esc, ic, A, toast, draw, today, time, card });
+Object.assign(DO, diary.DO);
 for (const n in walks.DO) DO[n] = (x, el, e) => walks.DO[n](x, el, e, viewed());
 
 /* ---------- events ---------- */

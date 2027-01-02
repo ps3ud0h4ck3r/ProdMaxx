@@ -8,7 +8,12 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -29,7 +34,7 @@ import java.util.Locale;
  * Follows a walk while the phone is locked. Android allows this because it starts from the open walk screen and shows a
  * notification the whole time. Every point is written to a private file, so a walk survives the app being closed.
  */
-public final class WalkService extends Service implements LocationListener {
+public final class WalkService extends Service implements LocationListener, SensorEventListener {
     private static final String LIVE = "walk", DONE = "walk-goal";
 
     /** The walk going on now, or null. The walk screen's page reads it from another thread, so hold this class's lock. */
@@ -37,6 +42,12 @@ public final class WalkService extends Service implements LocationListener {
     static volatile boolean running;
 
     private PowerManager.WakeLock awake;
+
+    /** Steps counted on this walk, or 0 when the phone cannot count them. */
+    static int steps(Context c) { return prefs(c).getInt("steps", 0); }
+
+    static boolean mayCount(Context c) { return Build.VERSION.SDK_INT < 29 || c.checkSelfPermission(android.Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED; }
+    static Sensor counter(Context c) { return c.getSystemService(SensorManager.class).getDefaultSensor(Sensor.TYPE_STEP_COUNTER); }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("walk", MODE_PRIVATE); }
     private static File file(Context c) { return new File(c.getFilesDir(), "walk.txt"); }
@@ -58,6 +69,7 @@ public final class WalkService extends Service implements LocationListener {
 
     static synchronized void begin(Context c) {
         walk = new WalkTrack(System.currentTimeMillis());
+        prefs(c).edit().remove("steps").remove("count").apply();
         file(c).delete();
         write(c, walk.start + "\n");
         follow(c);
@@ -87,6 +99,8 @@ public final class WalkService extends Service implements LocationListener {
                 awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProdMaxx:walk");
                 awake.acquire(12 * 3600_000L);
                 running = true;
+                Sensor s = counter(this);
+                if (s != null && mayCount(this)) getSystemService(SensorManager.class).registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL);
             }
         } catch (SecurityException | IllegalArgumentException | IllegalStateException e) { // location was switched off for the app, or the phone has no GPS
             Log.e("ProdMaxx", "The walk cannot be followed", e);
@@ -98,6 +112,7 @@ public final class WalkService extends Service implements LocationListener {
     @Override public void onDestroy() {
         running = false;
         getSystemService(LocationManager.class).removeUpdates(this);
+        getSystemService(SensorManager.class).unregisterListener(this);
         if (awake != null && awake.isHeld()) awake.release();
     }
 
@@ -114,6 +129,17 @@ public final class WalkService extends Service implements LocationListener {
         getSystemService(NotificationManager.class).notify(1, live());
         if (was < goal && before + walk.metres >= goal) getSystemService(NotificationManager.class).notify(2, note(DONE).setContentTitle(km(goal) + " km done").setContentText("That is today’s goal.").setAutoCancel(true).build());
     }
+
+    /** The phone's count runs from its last restart, so only the difference since the last look is added. */
+    @Override public void onSensorChanged(SensorEvent e) {
+        synchronized (WalkService.class) {
+            if (walk == null) return;
+            SharedPreferences p = prefs(this);
+            int now = (int) e.values[0], last = p.getInt("count", -1);
+            p.edit().putInt("count", now).putInt("steps", p.getInt("steps", 0) + (last < 0 ? 0 : now >= last ? now - last : now)).apply();
+        }
+    }
+    @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
 
     // Older Android versions call these and crash without them.
     @Override public void onProviderEnabled(String p) {}

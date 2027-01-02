@@ -2,6 +2,7 @@ package dev.workers.superakash.prodmaxx;
 
 import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.ACCESS_FINE_LOCATION;
+import static android.Manifest.permission.ACTIVITY_RECOGNITION;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 
 import android.app.Activity;
@@ -136,6 +137,8 @@ public final class WalkActivity extends Activity implements LocationListener {
         asked = true; startAfterAsking = thenStart;
         List<String> l = new ArrayList<>(List.of(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION));
         if (Build.VERSION.SDK_INT >= 33) l.add(POST_NOTIFICATIONS);
+        if (Build.VERSION.SDK_INT >= 29 && WalkService.counter(this) != null) l.add(ACTIVITY_RECOGNITION);
+        WalkService.prefs(this).edit().putBoolean("askedSteps", true).apply();
         requestPermissions(l.toArray(new String[0]), 1);
     }
 
@@ -147,6 +150,9 @@ public final class WalkActivity extends Activity implements LocationListener {
         }
         startAfterAsking = false;
     }
+
+    /** Counting steps came later than measuring, so a phone that already allowed location is asked once more. */
+    private boolean askForSteps() { return Build.VERSION.SDK_INT >= 29 && !WalkService.mayCount(this) && WalkService.counter(this) != null && !WalkService.prefs(this).getBoolean("askedSteps", false); }
 
     private String note(boolean on) {
         LocationManager m = getSystemService(LocationManager.class);
@@ -186,23 +192,23 @@ public final class WalkActivity extends Activity implements LocationListener {
             if (at != null) o.put("here", new JSONArray(new double[] {at[0], at[1], at[2]}));
             if (w == null) return o.toString();
             int n = 0; for (List<double[]> s : w.stretches) n += s.size();
-            o.put("a", w.start).put("m", w.metres).put("n", n);
+            o.put("a", w.start).put("m", w.metres).put("n", n).put("steps", WalkService.steps(WalkActivity.this));
             if (n != known) o.put("segs", path(w));
             return o.toString();
         }
 
         private JSONArray path(WalkTrack w) throws JSONException {
             JSONArray all = new JSONArray();
-            for (List<double[]> s : w.stretches) { JSONArray a = new JSONArray(); for (double[] f : s) a.put(new JSONArray(new double[] {f[0], f[1]})); all.put(a); }
+            for (List<double[]> s : w.stretches) { JSONArray a = new JSONArray(); for (double[] f : s) a.put(new JSONArray(new double[] {f[0], f[1], f[2]})); all.put(a); }
             return all;
         }
 
-        @JavascriptInterface public void start() { runOnUiThread(() -> { if (WalkService.walk != null) return; if (may(ACCESS_FINE_LOCATION)) WalkService.begin(WalkActivity.this); else ask(true); }); }
+        @JavascriptInterface public void start() { runOnUiThread(() -> { if (WalkService.walk != null) return; if (may(ACCESS_FINE_LOCATION) && !askForSteps()) WalkService.begin(WalkActivity.this); else ask(true); }); }
 
         /** Ends the walk and returns its path. The page packs it and gives it to keep(). */
         @JavascriptInterface public String end() {
             WalkTrack w = WalkService.end(WalkActivity.this);
-            try { return w == null ? "{}" : new JSONObject().put("a", w.start).put("m", w.metres).put("segs", path(w)).toString(); }
+            try { return w == null ? "{}" : new JSONObject().put("a", w.start).put("m", w.metres).put("segs", path(w)).put("steps", WalkService.steps(WalkActivity.this)).toString(); }
             catch (JSONException e) { Log.e("ProdMaxx", "The walk could not be ended", e); return "{}"; }
         }
 

@@ -75,6 +75,8 @@ A new file in `migrations/` has to be applied before the code that needs it goes
 
 A browser stops following a walk when the phone locks. The Android app doesn't: it shows the same map screen from files packed into the app, follows the walk with `WalkService`, and hands the finished walk to the planner in the part of the address after `#`, which is never sent to a server. `WalkTrack.java` and `WalkMath` in `walk.js` must follow the same rules, and `npm test` compares them.
 
+`app/diary.js` shows a day's walks together on one map, and every month at `#walks`. The paths, times and steps in the walk items are the record. The pictures are drawn from them on each device when a day comes into view, kept in that device's cache (`prodmaxx-walk-pictures`) and deleted on signing out. A saved picture must keep the OpenStreetMap credit. Besides the path `p`, a walk can hold `t`, the seconds between its points, and `s`, the steps the phone counted. Without `s`, steps are estimated from the distance and shown with a `~`.
+
 ## Android app
 
 The app shows the live site, so a change to the site needs no new app. A new app is only needed when something in `android/` changes, or when the walk screen changes and the app should show it. Then raise `versionCode`, let the "Android app" workflow build the unsigned APK, and sign it with the ProdMaxx key using `apksigner`. The key is not in this repository. `src/files.js` holds its fingerprint, and the app shows an address bar if the two don't match.

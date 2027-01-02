@@ -14,7 +14,7 @@ const source = {
   end() {
     const w = JSON.parse(phone.end());
     if (!(w.m >= 20)) return;
-    phone.keep(JSON.stringify({ a: w.a, z: Date.now(), m: Math.round(w.m), p: WalkMath.pack(w.segs) }));
+    phone.keep(JSON.stringify({ a: w.a, z: Date.now(), m: Math.round(w.m), p: WalkMath.pack(w.segs), t: WalkMath.packTimes(w.segs, w.a), ...(w.steps > 0 && { s: w.steps }) }));
   },
   again: first.last ? () => phone.again() : null,
 };

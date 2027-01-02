@@ -33,16 +33,40 @@ const WalkMath = (() => {
     return t;
   }
   // The common "encoded polyline" form, with a space between separate stretches.
+  function code(d) {
+    let out = '';
+    for (d = d < 0 ? ~(d << 1) : d << 1; d >= 32; d >>= 5) out += String.fromCharCode((32 | d & 31) + 63);
+    return out + String.fromCharCode(d + 63);
+  }
   function pack(segs) {
     return segs.map(s => {
       let out = '', was = [0, 0];
-      for (const p of s) for (const i of [0, 1]) {
-        const v = Math.round(p[i] * 1e5); let d = v - was[i]; was[i] = v;
-        for (d = d < 0 ? ~(d << 1) : d << 1; d >= 32; d >>= 5) out += String.fromCharCode((32 | d & 31) + 63);
-        out += String.fromCharCode(d + 63);
-      }
+      for (const p of s) for (const i of [0, 1]) { const v = Math.round(p[i] * 1e5); out += code(v - was[i]); was[i] = v; }
       return out;
     }).join(' ');
+  }
+  // When each point was reached, in the same form: seconds since the point before, and for the first one since the start.
+  const packTimes = (segs, a) => { let was = 0; return segs.map(s => s.map(p => { const v = Math.max(was, Math.round((p[2] - a) / 1000)), d = v - was; was = v; return code(d); }).join('')).join(' '); };
+  function unpackTimes(text) {
+    let at = 0;
+    return String(text || '').split(' ').filter(Boolean).map(s => {
+      const out = []; let i = 0;
+      while (i < s.length) { let b, n = 0, sh = 0; do { b = s.charCodeAt(i++) - 63; n |= (b & 31) << sh; sh += 5; } while (b >= 32 && i < s.length); out.push(at += n >> 1); }
+      return out;
+    });
+  }
+  // Milliseconds for the fastest kilometre inside one stretch, or null. Walks from before times were kept have none.
+  function fastest(w) {
+    const segs = unpack(w.p), times = unpackTimes(w.t); let best = null;
+    if (segs.length !== times.length || segs.some((s, i) => s.length !== times[i].length)) return null;
+    segs.forEach((s, n) => {
+      const d = [0], t = times[n]; for (let i = 1; i < s.length; i++) d.push(d[i - 1] + far(s[i - 1], s[i]));
+      for (let i = 0, j = 1; j < s.length; j++) {
+        while (d[j] - d[i + 1] >= 1000) i++;
+        if (d[j] - d[i] >= 1000) { const ms = (t[j] - t[i]) * 1e6 / (d[j] - d[i]); if (ms > 0 && (best == null || ms < best)) best = ms; }
+      }
+    });
+    return best;
   }
   function unpack(text) {
     return String(text || '').split(' ').filter(Boolean).map(s => {
@@ -59,12 +83,16 @@ const WalkMath = (() => {
   function fromLink(hash) {
     let w; try { w = JSON.parse(decodeURIComponent(hash.slice(6))); } catch { return null; }
     const ok = w && [w.a, w.z, w.m].every(Number.isFinite) && w.a > 1.7e12 && w.z >= w.a && w.z < Date.now() + 864e5 && w.z - w.a < 2 * 864e5 && w.m >= 0 && w.m < 3e5 && typeof w.p === 'string' && w.p.length < 2e5 && /^[?-~ ]*$/.test(w.p);
-    return ok ? { a: Math.round(w.a), z: Math.round(w.z), m: Math.round(w.m), p: w.p } : null;
+    if (!ok) return null;
+    const out = { a: Math.round(w.a), z: Math.round(w.z), m: Math.round(w.m), p: w.p };
+    if (typeof w.t === 'string' && w.t.length < 2e5 && /^[?-~ ]+$/.test(w.t)) out.t = w.t;
+    if (Number.isInteger(w.s) && w.s > 0 && w.s < 3e5) out.s = w.s; // steps, counted by the phone
+    return out;
   }
   const km = m => (Math.floor(m / 10) / 100).toFixed(2); // rounds down, so 5.00 really is 5 km
   const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), two = n => String(n).padStart(2, '0'); return `${h ? h + ':' : ''}${h ? two(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${two(s % 60)}`; };
   const pace = (ms, m) => m < 50 ? '–' : clock(ms / (m / 1000));
-  return { far, begin, add, finish, pack, unpack, toLink, fromLink, km, clock, pace };
+  return { far, begin, add, finish, pack, unpack, packTimes, unpackTimes, fastest, toLink, fromLink, km, clock, pace };
 })();
 
 /* ---------- the map screen, shared with the Android app ---------- */
@@ -89,7 +117,7 @@ const WalkScreen = (() => {
   const shell = body => `<div class="wk"><div class="wk-map"></div><button class="ib fill wk-x" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><div class="wk-panel">${body}</div></div>`;
   const facts = l => `<div class="wk-facts">${l.map(([n, v]) => `<div><b>${v}</b><span class="mono">${n}</span></div>`).join('')}</div>`;
 
-  /* source: { state() -> {on, a, m, segs, here: [lat, lng, acc], note}, start(), end(), again? }
+  /* source: { state() -> {on, a, m, segs, steps, here: [lat, lng, acc], note}, start(), end(), again? }
      goal and before are metres: the day's goal, and what was already walked today. */
   function open(el, { source, goal, before, base = '', v = '', close }) {
     el.innerHTML = shell('<div class="wk-live"></div><button class="btn go wk-go"></button><button class="btn wk-again" hidden>Send my last walk to the planner again</button>');
@@ -97,7 +125,7 @@ const WalkScreen = (() => {
     function tick() {
       const s = source.state(), all = before + (s.on ? s.m : 0), ms = s.on ? Date.now() - s.a : 0, left = goal - all;
       const live = `<p class="row wk-km"><span class="big">${km(s.on ? s.m : 0)}</span><span class="mono">km</span><span class="grow"></span><span class="mono wk-today">${before ? `${km(all)} of ${km(goal)} km today` : `of ${+(goal / 1000).toFixed(2)} km`}</span></p>${bar(all, goal)}`
-        + (s.on ? facts([['time', clock(ms)], ['min per km', pace(ms, s.m)], [left > 0 ? 'km to go' : 'goal', left > 0 ? (Math.ceil(left / 10) / 100).toFixed(2) : 'done']]) : '') + `<p class="mute wk-note" role="status">${s.note || ''}</p>`;
+        + (s.on ? facts([['time', clock(ms)], ['min per km', pace(ms, s.m)], [left > 0 ? 'km to go' : 'goal', left > 0 ? (Math.ceil(left / 10) / 100).toFixed(2) : 'done'], ...(s.steps ? [['steps', s.steps.toLocaleString()]] : [])]) : '') + `<p class="mute wk-note" role="status">${s.note || ''}</p>`;
       if ($('.wk-live').innerHTML !== live) $('.wk-live').innerHTML = live;
       $('.wk-go').textContent = s.on ? 'End walk' : 'Start walk'; $('.wk-go').classList.toggle('end-it', s.on);
       $('.wk-again').hidden = s.on || !source.again;
@@ -123,24 +151,11 @@ const WalkScreen = (() => {
     return () => { gone = true; clearInterval(timer); view?.m.remove(); el.innerHTML = ''; };
   }
 
-  // A finished walk, from its start to its end.
-  function show(el, { walk, title, base = '', v = '', close }) {
-    const ms = walk.z - walk.a, segs = WalkMath.unpack(walk.p);
-    el.innerHTML = shell(`<p class="mono">${title}</p><p class="row wk-km"><span class="big">${km(walk.m)}</span><span class="mono">km</span></p>${facts([['time', clock(ms)], ['min per km', pace(ms, walk.m)]])}`);
-    let m, gone = false; el.querySelector('.wk-x').onclick = () => close();
-    load(base, v).then(() => {
-      if (gone) return;
-      const x = map(el.querySelector('.wk-map')); m = x.m; x.line.setLatLngs(segs);
-      const a = segs[0]?.[0], z = segs.at(-1)?.at(-1);
-      if (a) { if (WalkMath.far(a, z) < 60) x.pin(a, 'a', 'Start and end'); else { x.pin(a, 'a', 'Start'); x.pin(z, 'z', 'End'); } m.fitBounds(L.latLngBounds(segs.flat()), { padding: [50, 50], maxZoom: 17 }); }
-    }, () => { el.querySelector('.wk-map').innerHTML = '<p class="mute">The map could not load. Check your connection.</p>'; });
-    return () => { gone = true; m?.remove(); el.innerHTML = ''; };
-  }
-  return { open, show };
+  return { open, load, map, shell, facts };
 })();
 
 /* ---------- the planner's side ---------- */
-function Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setup, card }) {
+function Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setup, card, done }) {
   const { far, km } = WalkMath, NOW = 'prodmaxx-walk-now', IN = 'prodmaxx-walk-in', APP = 'dev.workers.superakash.prodmaxx';
   const FROM = '2027-01-01'; // the first day the walk counts toward the day score
   const dlg = document.getElementById('walk'), v = new URL(document.querySelector('script[src*="walk.js"]').src).search;
@@ -154,12 +169,12 @@ function Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setu
   const part = k => k >= FROM ? [metres(k), goal()] : [0, 0];
   function streak() { let k = today(), n = 0; if (metres(k) < goal()) k = addDays(k, -1); while (metres(k) >= goal()) { n++; k = addDays(k, -1); } return n; }
 
-  const keep = w => { const id = 'walk-' + w.a.toString(36); if (!Store.get(id)) act(`${km(w.m)} km walk saved`, () => Store.set(id, { k: 'walk', d: key(new Date(w.a)), ...w })); };
+  const keep = w => { const id = 'walk-' + w.a.toString(36), d = key(new Date(w.a)); if (!Store.get(id)) act(`${km(w.m)} km walk saved`, () => Store.set(id, { k: 'walk', d, ...w })); done(d); };
   // Takes in a walk that the Android app handed over. Returns true if the address was about walks.
   function route() {
     const h = location.hash; let was; try { was = localStorage.getItem(IN); localStorage.removeItem(IN); } catch {}
     for (const x of new Set([h, was])) if (x?.startsWith('#walk=')) { const w = WalkMath.fromLink(x); if (w) keep(w); else toast('That walk could not be read.'); }
-    if (!h.startsWith('#walk')) return;
+    if (!/^#walk(=|map$)/.test(h)) return;
     history.replaceState(null, '', '#today');
     if (h === '#walkmap') openHere();
   }
@@ -185,7 +200,7 @@ function Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setu
     start() { t = WalkMath.begin(Date.now()); listen(); if (here && here[2] <= 35) WalkMath.add(t, [...here, Date.now()]); hold(); awake(); draw(); },
     end() {
       const w = WalkMath.finish(t), z = Date.now(); t = null; hold(); lock?.release().catch(() => {}); lock = null; close();
-      if (w.m < 20) toast('That walk was too short to save.'); else keep({ a: w.a, z, m: Math.round(w.m), p: WalkMath.pack(w.segs) });
+      if (w.m < 20) toast('That walk was too short to save.'); else keep({ a: w.a, z, m: Math.round(w.m), p: WalkMath.pack(w.segs), t: WalkMath.packTimes(w.segs, w.a) });
     },
   };
   function close() { dlg.close(); }
@@ -203,8 +218,8 @@ function Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setu
   function view(k) {
     const l = on(k), m = metres(k), g = goal(), isT = k === today(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), M = wk.map(metres), top = Math.max(g, ...M), st = streak(), left = g - m;
     return card('route', 'Walk', st ? `${st} day${st > 1 ? 's' : ''} in a row` : '', `<div class="wk-card"><div class="wk-main"><p class="row" style="align-items:baseline;gap:8px"><span class="big">${km(m)}</span><span class="mono">/ ${+(g / 1000).toFixed(2)} km</span></p><div class="bar"><i style="width:${Math.min(100, m / g * 100)}%"></i></div><p>${t && isT ? 'You are on a walk now.' : left <= 0 ? 'Goal reached' : `${(Math.ceil(left / 10) / 100).toFixed(2)} km to go`}</p>
-      <div class="row wrap">${isT ? `<button class="btn go" ${A('walk')}>${ic('route')}${t ? 'Back to my walk' : 'Go for a walk'}</button>` : ''}${k <= today() ? `<button class="btn" ${A('walkadd')}>Add by hand</button>` : ''}</div></div>${sketch(l)}
-      ${l.length ? `<ul class="items wk-list">${l.map(w => `<li data-id="${esc(w.id)}"><button class="t" ${w.p ? A('walkshow', w.id) : 'disabled'}><span>${km(w.m)} km</span><small>${w.hand ? 'Added by hand' : `${time(new Date(w.a).getHours() * 60 + new Date(w.a).getMinutes())}, ${Math.max(1, Math.round((w.z - w.a) / 6e4))} min`}</small></button>${w.p ? `<button class="btn" ${A('walkshow', w.id)}>Map</button>` : ''}<button class="ib sm" aria-label="Delete this walk" ${A('walkdel', w.id)}>${ic('bin')}</button></li>`).join('')}</ul>` : ''}
+      <div class="row wrap">${isT ? `<button class="btn go" ${A('walk')}>${ic('route')}${t ? 'Back to my walk' : 'Go for a walk'}</button>` : ''}${k <= today() ? `<button class="btn" ${A('walkadd')}>Add by hand</button>` : ''}<a class="btn" href="#walks">All walks</a></div></div>${l.some(w => w.p) ? `<button class="wk-day" ${A('walkday', k)}>${sketch(l)}<span>Day map</span></button>` : ''}
+      ${l.length ? `<ul class="items wk-list">${l.map(w => `<li data-id="${esc(w.id)}"><button class="t" ${w.p ? A('walkday', k + '|' + w.id) : 'disabled'}><span>${km(w.m)} km</span><small>${w.hand ? 'Added by hand' : `${time(new Date(w.a).getHours() * 60 + new Date(w.a).getMinutes())}, ${Math.max(1, Math.round((w.z - w.a) / 6e4))} min`}</small></button>${w.p ? `<button class="btn" ${A('walkday', k + '|' + w.id)}>Map</button>` : ''}<button class="ib sm" aria-label="Delete this walk" ${A('walkdel', w.id)}>${ic('bin')}</button></li>`).join('')}</ul>` : ''}
       <div class="week">${wk.map((x, i) => `<button class="${x === k ? 'now' : ''}" aria-label="${fmtDay(x)}, ${km(M[i])} kilometres" ${A('goto', x)}><span style="height:${Math.max(5, M[i] / top * 100)}%"></span>${DAYS[dow(x)][0]}</button>`).join('')}<hr style="top:${(1 - g / top) * 100 * .76}%"></div></div>`, 'c-walk o3');
   }
 
@@ -217,7 +232,6 @@ function Walks({ Store, esc, ic, A, toast, act, form, F, draw, today, time, setu
     },
     walkadd(x, el, e, k) { form('Add a walk', F('km', 'Kilometres', '', 'number', 'min="0.1" max="100" step="0.01" inputmode="decimal" required'), f => { const m = Math.round(+f.get('km') * 1000); if (m > 0) act(`${km(m)} km added`, () => { const a = Date.now(); Store.set('walk-' + a.toString(36), { k: 'walk', d: k, a, z: a, m, p: '', hand: true }); }); }); },
     walkdel(x) { act('Walk deleted', () => Store.del(x)); },
-    walkshow(x) { const w = Store.get(x); if (!w) return; dlg.showModal(); shut = WalkScreen.show(dlg, { walk: w, title: fmtDay(w.d, today()), v, close }); },
   };
-  return { view, route, part, DO };
+  return { view, route, part, on, metres, goal, streak, sketch, DO };
 }

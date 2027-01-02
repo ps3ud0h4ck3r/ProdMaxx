@@ -52,6 +52,26 @@ test('the path survives being packed and handed over', () => {
   assert.deepEqual(W.fromLink(W.toLink(w)), w);
   for (const bad of ['#walk=', '#walk=%', '#walk=null', W.toLink({ ...w, m: -1 }), W.toLink({ ...w, m: 'x' }), W.toLink({ ...w, p: '<b>"' }), W.toLink({ ...w, z: 5 })]) assert.equal(W.fromLink(bad), null);
 });
+test('times and steps are handed over, and odd ones are dropped', () => {
+  const t = measure(walks.ride), p = W.pack(t.segs), times = W.packTimes(t.segs, T0), back = W.unpackTimes(times);
+  assert.deepEqual(back.map(s => s.length), t.segs.map(s => s.length));
+  back.flat().forEach((s, i) => assert.ok(Math.abs(s - (t.segs.flat()[i][2] - T0) / 1000) <= 1));
+  const w = { a: Date.now() - 4e6, z: Date.now(), m: 1620, p };
+  assert.deepEqual(W.fromLink(W.toLink({ ...w, t: times, s: 2200 })), { ...w, t: times, s: 2200 });
+  for (const odd of [{ s: -4 }, { s: 1.5 }, { s: '9' }, { t: '<b>"' }, { t: 7 }]) assert.deepEqual(W.fromLink(W.toLink({ ...w, ...odd })), w);
+});
+test('the fastest kilometre is found, and only inside one stretch', () => {
+  const l = [...fixes(s => [s * 1.25, 0], 1200), ...fixes(s => [1500 + s * 2, 0], 600, { from: 1201 }), ...fixes(s => [2700 + s * 1.25, 0], 800, { from: 1802 })], t = measure(l), w = { p: W.pack(t.segs), t: W.packTimes(t.segs, T0) };
+  assert.ok(Math.abs(W.fastest(w) / 1000 - 500) < 12, String(W.fastest(w)));
+  assert.equal(W.fastest({ p: w.p }), null); assert.equal(W.fastest({ p: '', t: '' }), null);
+  const r = measure(walks.ride); assert.equal(W.fastest({ p: W.pack(r.segs), t: W.packTimes(r.segs, T0) }), null); // 810 m each side of a ride
+});
+test('steps are counted where the phone did, and estimated from your stride elsewhere', () => {
+  const D = new Function('WalkMath', readFileSync('app/diary.js', 'utf8').split('/* ---------- the picture')[0] + '; return DayWalk;')(W);
+  assert.equal(D.stride([]), .74); assert.equal(D.stride([{ m: 3000, s: 4000 }, { m: 9000, s: 3 }]), .75);
+  const f = D.facts([{ m: 3000, s: 4000, a: 0, z: 9e5, p: '?' }, { m: 1500, a: 0, z: 0, p: '', hand: true }], .75);
+  assert.deepEqual([f.m, f.steps, f.sure, f.ms, f.paceM], [4500, 6000, false, 9e5, 3000]);
+});
 test('kilometres round down', () => { assert.equal(W.km(4999), '4.99'); assert.equal(W.km(5000), '5.00'); });
 
 let javac = true; try { execFileSync('javac', ['-version'], { stdio: 'ignore' }); } catch { javac = false; }
