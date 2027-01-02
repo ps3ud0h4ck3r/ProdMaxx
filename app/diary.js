@@ -131,8 +131,8 @@ function Diary({ Store, walks, esc, ic, A, toast, draw, today, time, card }) {
     } catch (e) { b.textContent = e.name === 'NotAllowedError' ? 'Ready. Tap to share' : e.name === 'AbortError' ? words : 'That did not work. Try again'; }
     finally { b.disabled = false; }
   }
-  // After a walk ends: its day opens, once the day's other walks are loaded.
-  function soon(k) { if (!Store.shown || Store.status === 'opening') return setTimeout(soon, 200, k); if (document.querySelector('dialog[open]:not(#walk)')) return; show(k); make(k).catch(() => {}); }
+  // After a walk ends: its day opens, once the opening is over and the day's other walks are loaded.
+  function soon(k) { if (Opening.on || !Store.shown || Store.status === 'opening') return setTimeout(soon, 200, k); if (document.querySelector('dialog[open]:not(#walk)')) return; show(k); make(k).catch(() => {}); }
 
   /* every day so far */
   let month = null;

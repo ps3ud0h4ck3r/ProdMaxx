@@ -50,6 +50,10 @@ On a phone, an object opens its own card and the other trackers wait behind one 
 
 Nothing in the planner may scroll sideways: wrap it or make it fit.
 
+## Opening
+
+Every opening of the planner starts with a 3D scene, for at least 1.5 seconds and for as long as loading takes. It also plays when someone returns after five minutes away. `app/stage.js` draws (WebGL 2, no library), `app/scene.js` is the scene, and `app/opening.js` decides when it leaves. Those three load before everything else, so they stay small and use nothing from the other files. The colors come from the look last used on the device. Without WebGL 2 the mark turns in CSS, and with reduced motion or Moving off in Setup the scene stands still and fades.
+
 ## Nudges
 
 Notifications that go out only when something is still left to do. The Worker checks every five minutes (`triggers` in `wrangler.jsonc`), and the ones it sends work in the browser, the installed app and the Android app. There is nothing to set up: the Worker makes its own key pair on first use and keeps it in the database.

@@ -39,7 +39,6 @@ nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--bg)}
 #pill{position:absolute;left:0;top:5px;height:44px;border-radius:22px;background:var(--ink);transition:transform .5s var(--spring),width .5s var(--spring)}
 .right{display:flex;justify-content:flex-end;align-items:center;gap:12px;text-align:end}.right b{display:block;font:600 14px var(--m)}
 main{max-width:1400px;margin:auto;padding:4px clamp(14px,2vw,28px) 60px}
-.wait{padding:22vh 0;text-align:center;font:800 30px var(--h);text-transform:uppercase;color:var(--mute)}
 .note{background:var(--lift);border-radius:14px;padding:10px 16px;margin-bottom:14px;font-size:15px}
 
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;grid-auto-flow:dense}
@@ -68,6 +67,15 @@ input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 2px var(--acc
 .add input{border:0!important;background:none!important;box-shadow:none!important;min-height:52px}
 .add .ib{width:42px;height:42px}.add .ib:last-child{background:var(--line)}.add input:not(:placeholder-shown)~.ib:last-child{background:var(--acc);color:var(--on)}
 .hint{font-size:14px;color:var(--mute)}.hint b{color:var(--ink)}
+
+/* Opening: opening.js draws it and takes it away */
+#open{position:fixed;inset:0;z-index:99;display:grid;place-items:center;touch-action:none;color:var(--acc)}
+#open canvas{position:absolute;inset:0;width:100%;height:100%}#open svg{display:none;width:120px}
+html[data-opening]{background:var(--bg)}html[data-opening] body>:not(#open){visibility:hidden}
+#open p{position:absolute;inset:auto 24px max(9vh,40px);text-align:center;color:var(--ink);display:grid;gap:14px;justify-items:center}
+#open.flat{background:var(--bg)}#open.flat canvas{display:none}#open.flat svg{display:block;animation:flat 2.4s ease-in-out infinite}
+@keyframes flat{0%,100%{transform:perspective(500px) rotateY(-50deg)}50%{transform:perspective(500px) rotateY(50deg)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* Hero */
 .hero,.beam{background:var(--grain,none) 0 0/96px,radial-gradient(120% 120% at 8% 0,color-mix(in srgb,var(--acc) 32%,var(--card)) 0%,color-mix(in srgb,var(--acc) 29.4%,var(--card)) 12.6%,color-mix(in srgb,var(--acc) 23.7%,var(--card)) 25.2%,color-mix(in srgb,var(--acc) 16%,var(--card)) 38.7%,color-mix(in srgb,var(--acc) 9%,var(--card)) 52.2%,color-mix(in srgb,var(--acc) 3.8%,var(--card)) 65.7%,color-mix(in srgb,var(--acc) 1.1%,var(--card)) 78.3%,var(--card) 90%)}
