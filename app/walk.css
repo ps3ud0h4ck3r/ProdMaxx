@@ -2,7 +2,7 @@
 .c-walk{grid-column:1/-1}
 .wk-card{display:grid;grid-template-columns:minmax(230px,1.1fr) auto minmax(200px,1fr) minmax(220px,1fr);gap:18px 28px;align-items:center}
 .wk-main{display:grid;gap:12px}.wk-list{align-self:start}.wk-card .week{height:110px;grid-column:-2/-1}
-.wk-sketch{width:130px;overflow:visible}.wk-sketch polyline{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.wk-sketch circle{fill:var(--acc)}.wk-sketch .a{fill:var(--ink)}
+.wk-day{display:grid;justify-items:center;gap:10px;padding:10px;border-radius:16px;font-weight:600;font-size:15px}.wk-day:hover{background:var(--lift)}.wk-sketch{width:130px;overflow:visible}.wk-sketch polyline{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.wk-sketch circle{fill:var(--acc)}.wk-sketch .a{fill:var(--ink)}
 #walk{padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;overflow:hidden;background:var(--card)}
 .wk{position:relative;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .wk-map{z-index:0;background:var(--lift);min-height:0}.wk-map>p{padding:90px 24px}

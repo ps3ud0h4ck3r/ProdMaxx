@@ -167,7 +167,7 @@ const Store = (() => {
     },
     flush() { for (const id in timers) { clearTimeout(timers[id]); delete timers[id]; } persist(); pump(); },
     // Removes this device's copy, for signing out.
-    async forget() { clearTimeout(copying); localStorage.removeItem(LS); try { await caches.delete(COPY); } catch {} },
+    async forget() { clearTimeout(copying); localStorage.removeItem(LS); try { await caches.delete(COPY); await caches.delete('prodmaxx-walk-pictures'); } catch {} },
     get status() { return status; },
     get saving() { return busy.size + Object.keys(waiting).length; },
     get shown() { return ready || cached || status !== 'opening' || cur.size > 0; },
